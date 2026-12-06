@@ -1,0 +1,1830 @@
+---
+// cart/index.astro
+import Layout from '../../layouts/Layout.astro';
+import vesselsData from '../../data/vessels.json';
+---
+
+<Layout 
+  title="Trip Cart • Planned Itineraries | Beast YATCH"
+  description="Review, edit, and manage your saved South Florida yacht charter itineraries. Transparent planning estimates and quote requests."
+>
+  <div class="cart-hero">
+    <div class="container">
+      <div class="cart-hero-nav">
+        <a href="/fleet/" class="back-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Back to Fleet</span>
+        </a>
+      </div>
+      <span class="eyebrow" style="color: #D4B67E;">Itinerary Review & Pricing</span>
+      <h1 class="cart-title">Your Trip Cart</h1>
+      <p class="cart-lead">
+        Review your saved yacht charter itineraries. Transparent price calculations with a 3-day minimum charter standard across South Florida.
+      </p>
+    </div>
+  </div>
+
+  <div class="container section">
+    <!-- Notice box -->
+    <div class="alert alert-info">
+      <strong>Instant Online Booking:</strong> Saved trips in this cart calculate authoritative USD vessel rates automatically. Proceed directly to secure Stripe checkout to lock your yacht dates and confirm your reservation immediately.
+    </div>
+
+    <!-- Active Trips List -->
+    <div id="cart-items-container" class="cart-items-list">
+      <!-- Injected via JavaScript from localStorage -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="cart-empty-state" class="cart-empty-card" style="display: none;">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="empty-cart-icon" aria-hidden="true">
+        <circle cx="9" cy="21" r="1"></circle>
+        <circle cx="20" cy="21" r="1"></circle>
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+      </svg>
+      <h3 class="empty-cart-title">Your Trip Cart is currently empty</h3>
+      <p class="empty-cart-text">Submitted enquiries and reservations are saved in My Bookings. Open your booking to check its status or pay when it is ready.</p>
+      <div class="empty-cart-actions">
+        <a href="/account/" class="btn btn-outline">My Bookings</a>
+        <a href="/fleet/" class="btn btn-gold">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Browse the Fleet
+        </a>
+      </div>
+    </div>
+
+    <!-- Financial Calculation & Cart Summary Card -->
+    <div id="cart-summary-card" class="cart-summary-card" style="display: none;">
+      <div class="summary-header">
+        <h3 class="summary-title">Charter Valuation & Itinerary Summary</h3>
+        <span class="summary-badge" id="summary-badge-count">0 Yachts</span>
+      </div>
+
+      <div class="summary-table">
+        <div class="summary-row">
+          <span class="summary-label">Planned Vessels:</span>
+          <span class="summary-val" id="sum-vessels-count">0 luxury yachts</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Total Charter Duration:</span>
+          <span class="summary-val" id="sum-total-days">0 calendar days</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Total Guests Planned:</span>
+          <span class="summary-val" id="sum-total-guests">0 guests</span>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="summary-row summary-subtotal-row">
+          <span class="summary-label">Estimated Charter Base:</span>
+          <span class="summary-val" id="sum-base-price">$0 USD</span>
+        </div>
+        <div class="summary-row summary-total-row">
+          <div class="total-label-wrap">
+            <span class="summary-total-label">Grand Total Estimated Charter:</span>
+            <span class="summary-total-sub">Includes 3-day minimum charter standard</span>
+          </div>
+          <span class="summary-total-val" id="sum-grand-total">$0 USD</span>
+        </div>
+      </div>
+
+      <p class="summary-notice">
+        All planning rates are shown in USD before discretionary crew gratuity, dockage, and fuel. Transparent planning calculations ensure clear budgeting before contract.
+      </p>
+
+      <div class="summary-actions-bar">
+        <div class="actions-left">
+          <a href="/fleet/" class="btn btn-outline btn-sm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            Back to Fleet / Add More
+          </a>
+          <button type="button" id="copy-summary-btn" class="btn btn-secondary btn-sm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copy Summary
+          </button>
+          <button type="button" id="clear-cart-btn" class="btn btn-secondary btn-sm" style="color: var(--color-error);">
+            Clear All Trips
+          </button>
+        </div>
+        <div class="actions-right" style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+          <button type="button" id="proceed-inquiry-btn" class="btn btn-secondary btn-sm">
+            Save Reservation for Later
+          </button>
+          <a href="/booking/" id="proceed-checkout-btn" class="btn btn-gold">
+            Proceed to Booking &amp; Checkout &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Trip Modal -->
+  <div id="edit-modal" class="modal-wrapper" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="display: none;" hidden>
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-title">Edit Itinerary</h3>
+        <button type="button" id="modal-close-btn" class="modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+      <form id="edit-trip-form" class="modal-form">
+        <input type="hidden" id="edit-trip-id" />
+        <input type="hidden" id="edit-vessel-slug" />
+
+        <div class="vessel-badge-row">
+          <span class="badge badge-navy" id="edit-vessel-badge">Model</span>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-dest" class="form-label">Planning Area</label>
+          <select id="edit-dest" class="form-control" required>
+            <option value="Miami, FL">Miami • Biscayne Bay</option>
+            <option value="Fort Lauderdale, FL">Fort Lauderdale • Las Olas</option>
+            <option value="West Palm Beach, FL">West Palm Beach • Clematis St</option>
+          </select>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="edit-start" class="form-label">Start Date</label>
+            <input type="date" id="edit-start" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-end" class="form-label">End Date</label>
+            <input type="date" id="edit-end" class="form-control" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="edit-adults" class="form-label">Adults</label>
+            <input type="number" id="edit-adults" min="1" max="20" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-children" class="form-label">Children</label>
+            <input type="number" id="edit-children" min="0" max="10" class="form-control" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-style" class="form-label">Charter Style</label>
+          <select id="edit-style" class="form-control">
+            <option value="day">Day Hire (8 hrs/day, nights ashore)</option>
+            <option value="overnight">Overnight Continuous Hire</option>
+          </select>
+        </div>
+
+        <div id="edit-error" class="alert alert-error" style="display: none;"></div>
+
+        <!-- Live Calculation Preview in Edit Modal -->
+        <div class="modal-calc-preview" id="edit-calc-preview">
+          <!-- Dynamic live preview of updated days and price -->
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="edit-cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="edit-save-btn" class="btn btn-gold">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Clear Cart Confirmation Modal -->
+  <div id="clear-confirm-modal" class="modal-wrapper" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title" style="display: none;" hidden>
+    <div class="modal-backdrop" id="clear-modal-backdrop"></div>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 id="clear-modal-title" class="modal-title">Clear Trip Cart?</h3>
+        <button type="button" id="clear-modal-close-btn" class="modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+      <p style="margin-bottom: 1.5rem; color: var(--color-ink);">
+        Are you sure you want to remove all saved yacht charter itineraries from your cart? This cannot be undone.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="clear-cancel-btn" class="btn btn-secondary">Cancel (Keep Trips)</button>
+        <button type="button" id="clear-confirm-btn" class="btn btn-primary" style="background-color: var(--color-error); border-color: var(--color-error); color: #FFFFFF;">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charter Booking Enquiry Modal (Backend Integrated — No Payment Card Storage) -->
+  <div id="inquiry-modal" class="modal-wrapper" role="dialog" aria-modal="true" aria-labelledby="inquiry-modal-title" style="display: none;" hidden>
+    <div class="modal-backdrop" id="inquiry-modal-backdrop"></div>
+    <div class="modal-dialog modal-dialog-md">
+      <div class="modal-header">
+        <h3 id="inquiry-modal-title" class="modal-title">Save Charter Reservation</h3>
+        <button type="button" id="inquiry-modal-close-btn" class="modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+
+      <!-- Step 1: Guest Details, Schedule, Extras & Reservation Save -->
+      <form id="inquiry-form" class="modal-form">
+        <p class="modal-intro">
+          Save your verified charter itinerary to My Bookings so you can complete online card payment immediately or return to pay anytime while your yacht dates remain available.
+        </p>
+
+        <div id="inquiry-api-error" class="alert alert-error" style="display: none; margin-bottom: 1rem;"></div>
+
+        <div class="inquiry-summary-preview" id="inquiry-summary-preview">
+          <!-- Populated dynamically from authoritative backend quote -->
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="inq-name" class="form-label">Lead Guest Full Name *</label>
+            <input type="text" id="inq-name" class="form-control" placeholder="e.g. Alexander Hamilton" required />
+          </div>
+          <div class="form-group">
+            <label for="inq-email" class="form-label">Email Address *</label>
+            <input type="email" id="inq-email" class="form-control" placeholder="e.g. alex@example.com" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="inq-phone" class="form-label">Phone Number *</label>
+            <input type="tel" id="inq-phone" class="form-control" placeholder="e.g. +1 (305) 555-0199" required />
+          </div>
+          <div class="form-group">
+            <label for="inq-occasion" class="form-label">Charter Occasion</label>
+            <select id="inq-occasion" class="form-control">
+              <option value="Private Cruise">Private Luxury Cruise</option>
+              <option value="Celebration / Party">Celebration or Birthday Party</option>
+              <option value="Family Getaway">Family Vacation / Getaway</option>
+              <option value="Corporate Event">Corporate / Executive Event</option>
+              <option value="Other">Other Custom Charter</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="inq-departure-time" class="form-label">Preferred Departure Time *</label>
+            <select id="inq-departure-time" class="form-control">
+              <option value="09:00">09:00 AM (Standard)</option>
+              <option value="10:00">10:00 AM</option>
+              <option value="11:00">11:00 AM</option>
+              <option value="12:00">12:00 PM</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="inq-return-time" class="form-label">Preferred Return Time *</label>
+            <select id="inq-return-time" class="form-control">
+              <option value="17:00">05:00 PM (Standard)</option>
+              <option value="18:00">06:00 PM</option>
+              <option value="19:00">07:00 PM</option>
+              <option value="20:00">08:00 PM</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Optional Charter Services loaded from /api/v1/services -->
+        <div class="form-group" id="inq-services-group" style="margin-top: 0.75rem;">
+          <label class="form-label">Optional Concierge &amp; Onboard Extras</label>
+          <div id="inq-services-list" style="display: grid; gap: 0.5rem; background: var(--color-base); border: 1px solid var(--color-border-subtle); padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.85rem;">
+            <span style="color: var(--color-text-muted);">Loading optional charter services...</span>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 0.75rem;">
+          <label for="inq-notes" class="form-label">Special Requests &amp; Catering Preferences</label>
+          <textarea id="inq-notes" class="form-control" rows="2" placeholder="Tell us about provisioning, preferred departure marina, dietary notes, or celebration plans..."></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="inquiry-cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="inquiry-submit-btn" class="btn btn-gold">Save Reservation &rarr;</button>
+        </div>
+      </form>
+
+      <!-- Step 2: Saved Reservation Receipt -->
+      <div id="inquiry-success-panel" class="inquiry-success-panel" style="display: none;">
+        <div class="success-icon-wrap">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="success-check-icon">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </div>
+        <h4 class="success-title">Charter Reservation Saved &amp; Ready for Checkout!</h4>
+        <p class="success-code-label">Official Booking Reference:</p>
+        <div class="success-code-box" id="inquiry-ref-code">BY-FL-00000</div>
+        <p class="success-desc" id="inquiry-success-msg">
+          Your itinerary and pricing are verified. Proceed directly to secure Stripe payment below to lock and confirm your yacht dates, or manage it anytime in My Bookings.
+        </p>
+
+        <div class="success-details-box" id="inquiry-confirmed-details">
+          <!-- Populated dynamically with server-verified booking details -->
+        </div>
+
+        <div class="success-actions">
+          <a href="/account/" id="inquiry-pay-now-btn" class="btn btn-gold">Proceed to Checkout &amp; Pay &rarr;</a>
+          <a href="/account/" class="btn btn-outline">My Bookings</a>
+          <button type="button" id="inquiry-done-btn" class="btn btn-secondary">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .cart-hero {
+    background-color: var(--color-navy);
+    background-image: var(--color-hero-gradient);
+    color: var(--color-text-light);
+    padding: 3rem 0 2.5rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .cart-hero-nav {
+    margin-bottom: 1.25rem;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #D4B67E;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: transform var(--transition-fast), color var(--transition-fast);
+  }
+  .back-link:hover {
+    color: #FFFFFF;
+    transform: translateX(-3px);
+  }
+
+  .cart-title {
+    color: var(--color-text-light);
+    margin-bottom: 0.75rem;
+  }
+
+  .cart-lead {
+    font-size: 1.05rem;
+    color: rgba(250, 248, 242, 0.85);
+    max-width: 680px;
+    line-height: 1.5;
+  }
+
+  .cart-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  /* Cart Item Card */
+  :global(.cart-item-card) {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  :global(.cart-item-card:hover) {
+    border-color: var(--color-gold);
+    box-shadow: var(--shadow-md);
+  }
+
+  :global(.cart-item-quick-remove) {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    z-index: 10;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-heading);
+    font-size: 1.25rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+  :global(.cart-item-quick-remove:hover) {
+    background: var(--color-error);
+    border-color: var(--color-error);
+    color: var(--color-text-light);
+    transform: scale(1.1);
+  }
+
+  @media (min-width: 860px) {
+    :global(.cart-item-card) {
+      grid-template-columns: 240px 1fr 280px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    :global(.cart-item-card) {
+      grid-template-columns: 340px 1fr 340px;
+    }
+  }
+
+  :global(.cart-item-media) {
+    position: relative;
+    background-color: var(--color-navy-surface);
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+
+  @media (min-width: 860px) {
+    :global(.cart-item-media) {
+      aspect-ratio: auto;
+      height: 100%;
+    }
+  }
+
+  :global(.cart-item-img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--transition-normal);
+  }
+
+  :global(.cart-item-card:hover .cart-item-img) {
+    transform: scale(1.04);
+  }
+
+  :global(.cart-item-main) {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  :global(.cart-item-header) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  :global(.cart-vessel-title) {
+    font-size: 1.35rem;
+    margin-bottom: 0.5rem;
+  }
+  :global(.cart-vessel-title a) {
+    color: var(--color-heading);
+  }
+  :global(.cart-vessel-title a:hover) {
+    color: var(--color-gold);
+  }
+
+  :global(.cart-item-details) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.65rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin-top: 0.75rem;
+    background: var(--color-base);
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border-subtle);
+  }
+
+  :global(.cart-detail-row strong) {
+    color: var(--color-heading);
+  }
+
+  :global(.cart-item-price-side) {
+    background-color: var(--color-surface-subtle);
+    border-top: 1px solid var(--color-border-subtle);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  @media (min-width: 860px) {
+    :global(.cart-item-price-side) {
+      border-top: none;
+      border-left: 1px solid var(--color-border-subtle);
+      align-items: flex-end;
+      text-align: right;
+    }
+  }
+
+  :global(.cart-price-block) {
+    width: 100%;
+  }
+
+  :global(.cart-price-label) {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    display: block;
+  }
+
+  :global(.cart-price-val) {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--color-heading);
+    display: block;
+    margin: 0.2rem 0;
+  }
+
+  :global(.cart-price-formula) {
+    font-size: 0.8rem;
+    color: var(--color-gold-hover);
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  :global(.cart-quote-reason) {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    line-height: 1.35;
+    margin-top: 0.25rem;
+  }
+
+  :global(.cart-item-actions) {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  @media (min-width: 860px) {
+    :global(.cart-item-actions) {
+      justify-content: flex-end;
+    }
+  }
+
+  /* Empty state */
+  .cart-empty-card {
+    text-align: center;
+    padding: 4.5rem 1.5rem;
+    background: var(--color-surface);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    max-width: 580px;
+    margin: 2rem auto;
+  }
+
+  .empty-cart-icon {
+    color: var(--color-gold);
+    margin-bottom: 1rem;
+  }
+
+  .empty-cart-title {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .empty-cart-text {
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+    margin-bottom: 1.75rem;
+    line-height: 1.5;
+  }
+
+  .empty-cart-actions {
+    display: flex;
+    justify-content: center;
+  }
+
+  /* Cart Summary Card */
+  .cart-summary-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-gold);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    padding: 2rem;
+    margin-bottom: 3rem;
+  }
+
+  .summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+    padding-bottom: 1rem;
+  }
+
+  .summary-title {
+    font-size: 1.35rem;
+    color: var(--color-heading);
+  }
+
+  .summary-badge {
+    background: var(--color-gold-light);
+    color: var(--color-heading);
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+  }
+
+  .summary-table {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+  }
+
+  .summary-label {
+    color: var(--color-text-muted);
+  }
+
+  .summary-val {
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .summary-divider {
+    height: 1px;
+    background: var(--color-border-subtle);
+    margin: 0.5rem 0;
+  }
+
+  .summary-total-row {
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 2px solid var(--color-border);
+    align-items: baseline;
+  }
+
+  .total-label-wrap {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .summary-total-label {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-heading);
+  }
+
+  .summary-total-sub {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+
+  .summary-total-val {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: var(--color-heading);
+  }
+
+  .summary-notice {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    line-height: 1.45;
+    background: var(--color-base);
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 1.75rem;
+    border: 1px solid var(--color-border-subtle);
+  }
+
+  .summary-actions-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    justify-content: space-between;
+    align-items: stretch;
+    border-top: 1px solid var(--color-border-subtle);
+    padding-top: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .summary-actions-bar {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+
+  .actions-left {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  /* Modals */
+  .modal-wrapper {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .modal-wrapper[hidden],
+  .modal-wrapper:not(.is-open) {
+    display: none !important;
+  }
+
+  .modal-wrapper.is-open {
+    display: flex !important;
+  }
+
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 22, 38, 0.85);
+    backdrop-filter: blur(6px);
+  }
+
+  .modal-dialog {
+    position: relative;
+    z-index: 2;
+    background: var(--color-surface);
+    border-radius: var(--radius-md);
+    max-width: 540px;
+    width: 100%;
+    padding: 2rem;
+    box-shadow: var(--shadow-lg);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-dialog-sm {
+    max-width: 440px;
+  }
+
+  .modal-dialog-md {
+    max-width: 640px;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+    padding-bottom: 0.75rem;
+  }
+
+  .modal-title {
+    font-size: 1.35rem;
+    color: var(--color-heading);
+  }
+
+  .modal-close {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--color-text-muted);
+  }
+  .modal-close:hover {
+    color: var(--color-heading);
+  }
+
+  .modal-intro {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    margin-bottom: 1.25rem;
+    line-height: 1.45;
+  }
+
+  .vessel-badge-row {
+    margin-bottom: 1rem;
+  }
+
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  @media (min-width: 500px) {
+    .form-row-2 {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .modal-calc-preview {
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    padding: 0.85rem;
+    border-radius: var(--radius-sm);
+    margin: 1rem 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .inquiry-summary-preview {
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    padding: 1rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 1.25rem;
+    font-size: 0.85rem;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  /* Success Screen in Modal */
+  .inquiry-success-panel {
+    text-align: center;
+    padding: 1.5rem 0.5rem;
+  }
+
+  .success-icon-wrap {
+    color: #22543D;
+    margin-bottom: 1rem;
+  }
+
+  .success-title {
+    font-size: 1.5rem;
+    color: var(--color-heading);
+    margin-bottom: 0.5rem;
+  }
+
+  .success-code-label {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 0.25rem;
+  }
+
+  .success-code-box {
+    display: inline-block;
+    background: var(--color-navy);
+    color: #D4B67E;
+    font-family: monospace;
+    font-size: 1.35rem;
+    font-weight: 700;
+    padding: 0.5rem 1.25rem;
+    border-radius: var(--radius-sm);
+    letter-spacing: 2px;
+    margin-bottom: 1rem;
+  }
+
+  .success-desc {
+    font-size: 0.9rem;
+    color: var(--color-ink);
+    margin-bottom: 1.5rem;
+    line-height: 1.5;
+  }
+
+  .success-details-box {
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    text-align: left;
+    font-size: 0.85rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .success-actions {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+  }
+</style>
+
+<script define:vars={{ vesselsData }}>
+  const allVessels = vesselsData;
+  const container = document.getElementById('cart-items-container');
+  const emptyState = document.getElementById('cart-empty-state');
+  const summaryCard = document.getElementById('cart-summary-card');
+  const copyBtn = document.getElementById('copy-summary-btn');
+  const clearBtn = document.getElementById('clear-cart-btn');
+
+  // Summary Elements
+  const summaryBadge = document.getElementById('summary-badge-count');
+  const sumVesselsCount = document.getElementById('sum-vessels-count');
+  const sumTotalDays = document.getElementById('sum-total-days');
+  const sumTotalGuests = document.getElementById('sum-total-guests');
+  const sumBasePrice = document.getElementById('sum-base-price');
+  const sumGrandTotal = document.getElementById('sum-grand-total');
+
+  // Edit Modal Elements
+  const editModal = document.getElementById('edit-modal');
+  const modalBackdrop = document.getElementById('modal-backdrop');
+  const modalClose = document.getElementById('modal-close-btn');
+  const editCancel = document.getElementById('edit-cancel-btn');
+  const editForm = document.getElementById('edit-trip-form');
+  const editTripId = document.getElementById('edit-trip-id');
+  const editVesselSlug = document.getElementById('edit-vessel-slug');
+  const editVesselBadge = document.getElementById('edit-vessel-badge');
+  const editDest = document.getElementById('edit-dest');
+  const editStart = document.getElementById('edit-start');
+  const editEnd = document.getElementById('edit-end');
+  const editAdults = document.getElementById('edit-adults');
+  const editChildren = document.getElementById('edit-children');
+  const editStyle = document.getElementById('edit-style');
+  const editError = document.getElementById('edit-error');
+  const editCalcPreview = document.getElementById('edit-calc-preview');
+  const editSaveBtn = document.getElementById('edit-save-btn');
+
+  // Clear Confirmation Modal Elements
+  const clearModal = document.getElementById('clear-confirm-modal');
+  const clearModalBackdrop = document.getElementById('clear-modal-backdrop');
+  const clearModalClose = document.getElementById('clear-modal-close-btn');
+  const clearCancelBtn = document.getElementById('clear-cancel-btn');
+  const clearConfirmBtn = document.getElementById('clear-confirm-btn');
+
+  // Checkout / Inquiry Modal Elements
+  const inquiryModal = document.getElementById('inquiry-modal');
+  const inquiryModalBackdrop = document.getElementById('inquiry-modal-backdrop');
+  const inquiryModalClose = document.getElementById('inquiry-modal-close-btn');
+  const inquiryCancelBtn = document.getElementById('inquiry-cancel-btn');
+  const proceedInquiryBtn = document.getElementById('proceed-inquiry-btn');
+  const inquiryForm = document.getElementById('inquiry-form');
+  const inquirySummaryPreview = document.getElementById('inquiry-summary-preview');
+  const inquirySuccessPanel = document.getElementById('inquiry-success-panel');
+  const inquiryRefCode = document.getElementById('inquiry-ref-code');
+  const inquiryConfirmedDetails = document.getElementById('inquiry-confirmed-details');
+  const inquiryDoneBtn = document.getElementById('inquiry-done-btn');
+
+  function getSouthFloridaToday() {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/New_York',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+  }
+
+  function calculateCalendarDays(startDateStr, endDateStr) {
+    if (!startDateStr || !endDateStr) return 0;
+    const [sY, sM, sD] = startDateStr.split('-').map(Number);
+    const [eY, eM, eD] = endDateStr.split('-').map(Number);
+    return Math.round((Date.UTC(eY, eM - 1, eD) - Date.UTC(sY, sM - 1, sD)) / (1000 * 60 * 60 * 24));
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getSavedTrips() {
+    try {
+      const raw = localStorage.getItem('beast_yatch_cart_v1');
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list)
+        ? list.filter((t) => t && typeof t.id === 'string' && typeof t.vesselSlug === 'string')
+        : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveTrips(trips) {
+    try {
+      localStorage.setItem('beast_yatch_cart_v1', JSON.stringify(trips));
+      window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: trips.length } }));
+      return true;
+    } catch {
+      window.dispatchEvent(
+        new CustomEvent('show-toast', {
+          detail: { message: 'Cart changes could not be saved. Please check browser storage.' }
+        })
+      );
+      return false;
+    }
+  }
+
+  // Calculate pricing accurately for any trip
+  function calculateTripPrice(trip, vessel) {
+    const days = trip.durationDays || 3;
+    const style = trip.charterStyle || 'day';
+    let total = null;
+    let formula = '';
+    let status = 'estimated';
+    let statusReason = '';
+
+    if (!vessel) return { total: trip.estimatedTotal, formula: '', status: trip.status || 'estimated', statusReason: '' };
+
+    if (style === 'overnight') {
+      if (vessel.published3DayBase && days === 3) {
+        total = vessel.published3DayBase;
+        formula = `Published 3-Day Base: $${vessel.published3DayBase.toLocaleString()} USD`;
+      } else if (vessel.overnightHireEst) {
+        total = days * vessel.overnightHireEst;
+        formula = `$${vessel.overnightHireEst.toLocaleString()}/night × ${days} nights`;
+      } else {
+        status = 'quote';
+        statusReason = 'Overnight planning rate requires operator quote.';
+      }
+
+      if (vessel.maxBerths > 0 && trip.totalGuests > vessel.maxBerths) {
+        statusReason = `Party (${trip.totalGuests}) exceeds staterooms (${vessel.maxBerths} max berths).`;
+      } else if (vessel.baseBerths > 0 && trip.totalGuests > vessel.baseBerths) {
+        statusReason = `Includes convertible berth layout for ${trip.totalGuests} overnight guests.`;
+      }
+    } else {
+      // Day hire
+      const maxDayCapacity = vessel.maxDayGuests || Math.max(12, vessel.maxBerths || 0);
+      if (vessel.dayHireEst) {
+        total = days * vessel.dayHireEst;
+        formula = `$${vessel.dayHireEst.toLocaleString()}/day × ${days} days`;
+      } else {
+        status = 'quote';
+        statusReason = 'Day charter rate is not configured for instant checkout.';
+      }
+
+      if (trip.totalGuests > maxDayCapacity) {
+        statusReason = `Party (${trip.totalGuests}) exceeds ${maxDayCapacity}-guest day charter limit.`;
+      } else if (trip.totalGuests > 6) {
+        statusReason = `Whole-vessel day rate verified for ${trip.totalGuests} guests.`;
+      }
+    }
+
+    return { total, formula, status, statusReason };
+  }
+
+  function renderCart() {
+    const trips = getSavedTrips();
+    if (!container || !emptyState || !summaryCard) return;
+
+    if (trips.length === 0) {
+      container.innerHTML = '';
+      emptyState.style.display = 'block';
+      summaryCard.style.display = 'none';
+      return;
+    }
+
+    emptyState.style.display = 'none';
+    summaryCard.style.display = 'block';
+    container.innerHTML = '';
+
+    let grandTotal = 0;
+    let totalDays = 0;
+    let totalGuests = 0;
+
+    trips.forEach((trip) => {
+      const vessel = allVessels.find(v => v.slug === trip.vesselSlug) || {
+        slug: trip.vesselSlug,
+        name: trip.vesselName,
+        category: trip.category,
+        baseBerths: 0,
+        maxBerths: 0,
+        dayHireEst: null,
+        overnightHireEst: null,
+        published3DayBase: null
+      };
+
+      const calc = calculateTripPrice(trip, vessel);
+      const displayTotal = calc.total;
+      if (displayTotal) grandTotal += displayTotal;
+      totalDays += trip.durationDays || 3;
+      totalGuests += trip.totalGuests || 4;
+
+      const priceDisplay = displayTotal ? `$${displayTotal.toLocaleString()} USD` : 'Request a quote';
+      const styleLabel = trip.charterStyle === 'overnight' ? 'Overnight Continuous Hire' : 'Day Hire (8 hrs/day)';
+      const imgSrc = `/catalog/${encodeURIComponent(trip.vesselSlug)}/1.webp`;
+      const fallbackSrc = `/catalog/${encodeURIComponent(trip.vesselSlug)}/1.svg`;
+
+      const card = document.createElement('article');
+      card.className = 'cart-item-card';
+      card.innerHTML = `
+        <button 
+          type="button" 
+          class="cart-item-quick-remove remove-trip-btn" 
+          data-id="${escapeHtml(trip.id)}" 
+          data-slug="${escapeHtml(trip.vesselSlug)}" 
+          aria-label="Remove ${escapeHtml(trip.vesselName)} from trip cart" 
+          title="Remove yacht from cart"
+        >&times;</button>
+
+        <div class="cart-item-media">
+          <img 
+            src="${escapeHtml(imgSrc)}" 
+            alt="${escapeHtml(trip.vesselName)}" 
+            class="cart-item-img" 
+            data-fallback="${escapeHtml(fallbackSrc)}" 
+          />
+        </div>
+
+        <div class="cart-item-main">
+          <div>
+            <div class="cart-item-header">
+              <span class="badge badge-navy">${escapeHtml(trip.category)}</span>
+              <span class="badge badge-gold">${escapeHtml(trip.destination)}</span>
+            </div>
+            <h3 class="cart-vessel-title">
+              <a href="/fleet/${encodeURIComponent(trip.vesselSlug)}/">${escapeHtml(trip.vesselName)}</a>
+            </h3>
+            <div class="cart-item-details">
+              <div class="cart-detail-row">
+                Dates: <strong>${escapeHtml(trip.startDate)} to ${escapeHtml(trip.endDate)}</strong>
+              </div>
+              <div class="cart-detail-row">
+                Duration: <strong>${escapeHtml(trip.durationDays)} calendar days</strong>
+              </div>
+              <div class="cart-detail-row">
+                Charter Style: <strong>${styleLabel}</strong>
+              </div>
+              <div class="cart-detail-row">
+                Party Size: <strong>${escapeHtml(trip.totalGuests)} guests</strong> (${escapeHtml(trip.adults)}A, ${escapeHtml(trip.children)}C)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cart-item-price-side">
+          <div class="cart-price-block">
+            <span class="cart-price-label">Estimated Vessel Total:</span>
+            <span class="cart-price-val">${escapeHtml(priceDisplay)}</span>
+            ${calc.formula ? `<div class="cart-price-formula">${escapeHtml(calc.formula)}</div>` : ''}
+            ${calc.statusReason ? `<p class="cart-quote-reason">Note: ${escapeHtml(calc.statusReason)}</p>` : ''}
+          </div>
+          <div class="cart-item-actions" style="flex-wrap: wrap;">
+            <a href="/booking/?tripId=${encodeURIComponent(trip.id)}" class="btn btn-gold btn-sm">
+              Book Yacht &rarr;
+            </a>
+            <button type="button" class="btn btn-secondary btn-sm edit-trip-btn" data-id="${escapeHtml(trip.id)}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+              Edit
+            </button>
+            <button type="button" class="btn btn-outline btn-sm remove-trip-btn cancel-trip-btn" data-id="${escapeHtml(trip.id)}" data-slug="${escapeHtml(trip.vesselSlug)}" style="color: var(--color-error); border-color: rgba(155, 44, 44, 0.35);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Remove
+            </button>
+          </div>
+        </div>
+      `;
+      const image = card.querySelector('.cart-item-img');
+      image?.addEventListener('error', () => { image.src = image.dataset.fallback; }, { once: true });
+      container.appendChild(card);
+    });
+
+    // Update Summary Card
+    if (summaryBadge) summaryBadge.textContent = `${trips.length} Yacht${trips.length === 1 ? '' : 's'}`;
+    if (sumVesselsCount) sumVesselsCount.textContent = `${trips.length} luxury yacht${trips.length === 1 ? '' : 's'}`;
+    if (sumTotalDays) sumTotalDays.textContent = `${totalDays} calendar day${totalDays === 1 ? '' : 's'}`;
+    if (sumTotalGuests) sumTotalGuests.textContent = `${totalGuests} guests total`;
+    if (sumBasePrice) sumBasePrice.textContent = `$${grandTotal.toLocaleString()} USD`;
+    if (sumGrandTotal) sumGrandTotal.textContent = `$${grandTotal.toLocaleString()} USD`;
+
+    // Attach Event Listeners to rendered buttons
+    document.querySelectorAll('.remove-trip-btn, .cancel-trip-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = e.currentTarget.getAttribute('data-id');
+        const slug = e.currentTarget.getAttribute('data-slug');
+        removeTrip(id, slug);
+      });
+    });
+
+    document.querySelectorAll('.edit-trip-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = e.currentTarget.getAttribute('data-id');
+        if (id) openEditModal(id);
+      });
+    });
+  }
+
+  function removeTrip(id, slug) {
+    let trips = getSavedTrips();
+    let removed = null;
+
+    if (id) {
+      const idx = trips.findIndex(t => t.id === id);
+      if (idx !== -1) {
+        removed = trips.splice(idx, 1)[0];
+      }
+    }
+    if (!removed && slug) {
+      const idx = trips.findIndex(t => t.vesselSlug === slug);
+      if (idx !== -1) {
+        removed = trips.splice(idx, 1)[0];
+      }
+    }
+    if (!removed && id) {
+      trips = trips.filter(t => t.id !== id);
+    }
+
+    if (!saveTrips(trips)) return;
+    renderCart();
+
+    const vesselName = removed ? removed.vesselName : 'Vessel';
+    window.dispatchEvent(new CustomEvent('show-toast', {
+      detail: {
+        message: `Removed ${vesselName} from trip cart`,
+        linkUrl: '/fleet/',
+        linkText: 'Explore Fleet →'
+      }
+    }));
+  }
+
+  // Clear Cart Modal Handlers
+  function openClearModal() {
+    if (!clearModal) return;
+    clearModal.hidden = false;
+    clearModal.classList.add('is-open');
+    clearModal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeClearModal(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!clearModal) return;
+    clearModal.hidden = true;
+    clearModal.classList.remove('is-open');
+    clearModal.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  clearBtn?.addEventListener('click', openClearModal);
+  clearCancelBtn?.addEventListener('click', (e) => closeClearModal(e));
+  clearModalClose?.addEventListener('click', (e) => closeClearModal(e));
+  clearModalBackdrop?.addEventListener('click', (e) => closeClearModal(e));
+
+  clearConfirmBtn?.addEventListener('click', () => {
+    if (!saveTrips([])) return;
+    closeClearModal();
+    renderCart();
+    window.dispatchEvent(new CustomEvent('show-toast', {
+      detail: {
+        message: 'All trips have been cleared from your cart.',
+        linkUrl: '/fleet/',
+        linkText: 'Explore Fleet →'
+      }
+    }));
+  });
+
+  // Copy Summary Handler
+  if (copyBtn) {
+    copyBtn.addEventListener('click', () => {
+      const trips = getSavedTrips();
+      if (trips.length === 0) return;
+
+      let grandTotal = 0;
+      let summary = 'BEAST YATCH • SOUTH FLORIDA CHARTER CART SUMMARY\n';
+      summary += '==================================================\n';
+      trips.forEach((t, i) => {
+        const vessel = allVessels.find(v => v.slug === t.vesselSlug);
+        const calc = calculateTripPrice(t, vessel);
+        const price = calc.total !== null ? calc.total : t.estimatedTotal;
+        if (price) grandTotal += price;
+
+        summary += `\n[Vessel #${i + 1}] ${t.vesselName} (${t.category})\n`;
+        summary += `Planning Area: ${t.destination}\n`;
+        summary += `Charter Style: ${t.charterStyle === 'overnight' ? 'Overnight Continuous Hire' : 'Day Hire (8 hrs/day)'}\n`;
+        summary += `Dates: ${t.startDate} to ${t.endDate} (${t.durationDays} calendar days)\n`;
+        summary += `Party Size: ${t.totalGuests} guests (${t.adults} adults, ${t.children} children)\n`;
+        summary += `Rate Derivation: ${calc.formula || 'Standard planning rate'}\n`;
+        summary += `Estimated Total: ${price ? '$' + price.toLocaleString() + ' USD' : 'Request a quote'}\n`;
+        if (calc.statusReason) summary += `Note: ${calc.statusReason}\n`;
+      });
+      summary += '\n==================================================\n';
+      summary += `GRAND TOTAL ESTIMATED: $${grandTotal.toLocaleString()} USD\n`;
+      summary += 'Charter Standard: 3-day minimum booking. Availability confirmed upon operator review.\n';
+
+      navigator.clipboard.writeText(summary).then(() => {
+        alert('Charter summary successfully copied to clipboard!');
+      }).catch(() => {
+        alert('Could not copy automatically. Please review in browser.');
+      });
+    });
+  }
+
+  // Edit Modal Handlers
+  function openEditModal(tripId) {
+    const trips = getSavedTrips();
+    const trip = trips.find(t => t.id === tripId);
+    if (!trip || !editModal) return;
+
+    if (editTripId) editTripId.value = trip.id;
+    if (editVesselSlug) editVesselSlug.value = trip.vesselSlug;
+    if (editVesselBadge) editVesselBadge.textContent = `${trip.vesselName} • ${trip.category}`;
+    if (editDest) editDest.value = trip.destination;
+    if (editStart) {
+      editStart.value = trip.startDate;
+      editStart.min = getSouthFloridaToday();
+    }
+    if (editEnd) {
+      editEnd.value = trip.endDate;
+      editEnd.min = trip.startDate;
+    }
+    if (editAdults) editAdults.value = String(trip.adults);
+    if (editChildren) editChildren.value = String(trip.children);
+    if (editStyle) editStyle.value = trip.charterStyle;
+
+    editModal.hidden = false;
+    editModal.classList.add('is-open');
+    editModal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    validateEditForm();
+  }
+
+  function closeEditModal(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!editModal) return;
+    editModal.hidden = true;
+    editModal.classList.remove('is-open');
+    editModal.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  modalClose?.addEventListener('click', (e) => closeEditModal(e));
+  modalBackdrop?.addEventListener('click', (e) => closeEditModal(e));
+  editCancel?.addEventListener('click', (e) => closeEditModal(e));
+
+  function validateEditForm() {
+    if (!editStart || !editEnd || !editAdults || !editChildren || !editStyle || !editVesselSlug) return;
+    const sDate = editStart.value;
+    const eDate = editEnd.value;
+    const adults = parseInt(editAdults.value, 10) || 0;
+    const children = parseInt(editChildren.value, 10) || 0;
+    const totalGuests = adults + children;
+    const style = editStyle.value;
+    const slug = editVesselSlug.value;
+    const vessel = allVessels.find(v => v.slug === slug);
+
+    editEnd.min = sDate;
+    const days = calculateCalendarDays(sDate, eDate);
+    const today = getSouthFloridaToday();
+
+    let error = '';
+    let total = null;
+    let formula = '';
+    let quoteReason = '';
+
+    if (!sDate || !eDate) {
+      error = 'Please select both start and end charter dates.';
+    } else if (sDate < today) {
+      error = 'Start date cannot be in the past.';
+    } else if (days <= 0) {
+      error = 'End date must be strictly after start date.';
+    } else if (days < 3) {
+      error = `Selected duration is ${days} calendar day${days === 1 ? '' : 's'}. Minimum charter booking is 3 calendar days.`;
+    } else if (adults < 1 || children < 0) {
+      error = 'Please include at least one adult and a valid child count.';
+    } else if (vessel) {
+      const mockTrip = { durationDays: days, charterStyle: style, totalGuests, adults, children };
+      const calc = calculateTripPrice(mockTrip, vessel);
+      total = calc.total;
+      formula = calc.formula;
+      quoteReason = calc.statusReason;
+      if (style === 'overnight' && vessel.maxBerths > 0 && totalGuests > vessel.maxBerths) {
+        error = 'The party exceeds the maximum overnight berths for this yacht.';
+      }
+      if (style === 'overnight' && !vessel.overnightHireEst && !vessel.published3DayBase) {
+        error = `${vessel.name} is configured for day hire only.`;
+      }
+      if (style === 'day') {
+        const maxDayCapacity = vessel.maxDayGuests || Math.max(12, vessel.maxBerths || 0);
+        if (totalGuests > maxDayCapacity) {
+          error = `Party size of ${totalGuests} exceeds maximum day charter capacity (${maxDayCapacity} guests) for ${vessel.name}.`;
+        }
+      }
+    }
+
+    if (editError) {
+      if (error) {
+        editError.textContent = error;
+        editError.style.display = 'block';
+        if (editSaveBtn) editSaveBtn.disabled = true;
+      } else {
+        editError.style.display = 'none';
+        if (editSaveBtn) editSaveBtn.disabled = false;
+      }
+    }
+
+    if (editCalcPreview) {
+      const priceStr = total !== null ? `$${total.toLocaleString()} USD` : 'Request a quote';
+      editCalcPreview.innerHTML = `
+        <strong>Recalculated Duration:</strong> ${escapeHtml(days)} calendar days (3-day standard)<br/>
+        <strong>Recalculated Party:</strong> ${escapeHtml(totalGuests)} guests (${escapeHtml(adults)} adults, ${escapeHtml(children)} children)<br/>
+        <strong>Rate Derivation:</strong> ${escapeHtml(formula || 'Standard charter rate')}<br/>
+        <strong>Estimated Vessel Total:</strong> <strong style="color: var(--color-heading); font-size: 1.1rem;">${escapeHtml(priceStr)}</strong>
+        ${quoteReason ? `<br/><span style="color: var(--color-gold-hover); font-size: 0.8rem;">Note: ${escapeHtml(quoteReason)}</span>` : ''}
+      `;
+    }
+
+    return { valid: !error, days, totalGuests, style, total, quoteReason };
+  }
+
+  [editStart, editEnd, editAdults, editChildren, editStyle, editDest].forEach(el => {
+    el?.addEventListener('input', validateEditForm);
+    el?.addEventListener('change', validateEditForm);
+  });
+
+  if (editForm) {
+    editForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const check = validateEditForm();
+      if (!check || !check.valid) return;
+
+      const tripId = editTripId?.value;
+      const trips = getSavedTrips();
+      const idx = trips.findIndex(t => t.id === tripId);
+      if (idx === -1) return;
+
+      trips[idx] = {
+        ...trips[idx],
+        destination: editDest?.value || trips[idx].destination,
+        startDate: editStart?.value || trips[idx].startDate,
+        endDate: editEnd?.value || trips[idx].endDate,
+        durationDays: check.days,
+        adults: parseInt(editAdults?.value, 10) || 0,
+        children: parseInt(editChildren?.value, 10) || 0,
+        totalGuests: check.totalGuests,
+        charterStyle: check.style,
+        estimatedTotal: check.total,
+        status: check.total !== null && !check.quoteReason ? 'estimated' : 'quote',
+        statusReason: check.quoteReason || undefined
+      };
+
+      if (!saveTrips(trips)) return;
+      closeEditModal();
+      renderCart();
+
+      window.dispatchEvent(new CustomEvent('show-toast', {
+        detail: {
+          message: `Updated itinerary for ${trips[idx].vesselName}`,
+          linkUrl: '/cart/',
+          linkText: 'Review Cart →'
+        }
+      }));
+    });
+  }
+
+  // Live Backend Services & Enquiry Submission Handlers
+  let availableServices = [];
+
+  async function loadBackendServices() {
+    const listEl = document.getElementById('inq-services-list');
+    if (!listEl) return;
+    try {
+      const res = await fetch('/api/v1/services');
+      if (!res.ok) throw new Error('Failed to load services');
+      const json = await res.json();
+      availableServices = Array.isArray(json?.data) ? json.data : [];
+      if (availableServices.length === 0) {
+        listEl.innerHTML = '<span style="color: var(--color-text-muted);">No optional extras configured.</span>';
+        return;
+      }
+      listEl.innerHTML = availableServices
+        .map((s) => {
+          const unitLabel =
+            s.pricingUnit === 'PER_DAY'
+              ? '/ day'
+              : s.pricingUnit === 'PER_GUEST'
+                ? '/ guest'
+                : 'flat';
+          const priceUsd = (s.priceCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          return `
+            <label style="display: flex; align-items: flex-start; gap: 0.6rem; cursor: pointer;">
+              <input type="checkbox" class="inq-service-checkbox" value="${escapeHtml(s.id)}" style="margin-top: 3px;" />
+              <span>
+                <strong style="color: var(--color-heading);">${escapeHtml(s.name)}</strong> — $${priceUsd} ${unitLabel}
+                <br/><span style="font-size: 0.78rem; color: var(--color-text-muted);">${escapeHtml(s.description)}</span>
+              </span>
+            </label>
+          `;
+        })
+        .join('');
+
+      document.querySelectorAll('.inq-service-checkbox').forEach((cb) => {
+        cb.addEventListener('change', () => refreshInquiryQuotes());
+      });
+    } catch {
+      listEl.innerHTML = '<span style="color: var(--color-text-muted);">Optional concierge services can be requested in notes below.</span>';
+    }
+  }
+
+  function getSelectedServiceIds() {
+    return Array.from(document.querySelectorAll('.inq-service-checkbox:checked')).map((el) => el.value);
+  }
+
+  async function refreshInquiryQuotes() {
+    const trips = getSavedTrips();
+    if (!inquirySummaryPreview || trips.length === 0) return;
+
+    const serviceIds = getSelectedServiceIds();
+    let grandTotalCents = 0;
+    let rowsHtml = '<div style="margin-bottom: 0.5rem; font-weight: 700; color: var(--color-heading);">Authoritative Charter Quote Summary:</div>';
+
+    for (const t of trips) {
+      try {
+        const res = await fetch('/api/v1/pricing/quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            yacht: t.vesselSlug,
+            startDate: t.startDate,
+            endDate: t.endDate,
+            adults: t.adults,
+            children: t.children,
+            charterStyle: (t.charterStyle || 'day').toUpperCase(),
+            serviceIds
+          })
+        });
+        if (res.ok) {
+          const q = (await res.json())?.data;
+          if (q) {
+            grandTotalCents += q.totalCents || 0;
+            const priceText = q.totalCents > 0 ? '$' + (q.totalCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'Quote Required';
+            rowsHtml += `
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; font-size: 0.85rem;">
+                <span><strong>${escapeHtml(t.vesselName)}</strong> (${escapeHtml(t.startDate)} → ${escapeHtml(t.endDate)} • ${escapeHtml(t.destination)})</span>
+                <strong>${priceText}</strong>
+              </div>
+            `;
+            continue;
+          }
+        }
+      } catch {}
+
+      inquirySummaryPreview.textContent = 'Live pricing is unavailable right now. Please try again to review your authoritative quote.';
+      return;
+    }
+
+    rowsHtml += `
+      <div style="border-top: 1px solid var(--color-border); margin-top: 0.5rem; padding-top: 0.5rem; display: flex; justify-content: space-between; font-weight: 800; font-size: 1rem; color: var(--color-heading);">
+        <span>Estimated Charter Total:</span>
+        <span>${grandTotalCents > 0 ? '$' + (grandTotalCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD' : 'Subject to Quote'}</span>
+      </div>
+    `;
+    inquirySummaryPreview.innerHTML = rowsHtml;
+  }
+
+  async function openInquiryModal() {
+    const trips = getSavedTrips();
+    if (trips.length === 0 || !inquiryModal) return;
+
+    // Enforce Signup / Verified Member Session prerequisite so no customer can bypass authentication
+    let verifiedUser = null;
+    try {
+      const meRes = await fetch('/api/v1/auth/me', { credentials: 'include' });
+      if (meRes.ok) {
+        const meJson = await meRes.json().catch(() => null);
+        if (meJson?.data?.csrfToken) {
+          try { sessionStorage.setItem('yb_admin_csrf_v1', meJson.data.csrfToken); } catch {}
+        }
+        if (meJson?.data?.accountType === 'CLIENT' && meJson?.data?.user) {
+          verifiedUser = meJson.data.user;
+        }
+      }
+    } catch {}
+
+    if (!verifiedUser) {
+      window.location.href = '/login/?redirect=%2Fcart%2F';
+      return;
+    }
+
+    const errEl = document.getElementById('inquiry-api-error');
+    if (errEl) errEl.style.display = 'none';
+
+    const depEl = document.getElementById('inq-departure-time');
+    const retEl = document.getElementById('inq-return-time');
+    if (depEl && trips[0]?.departureTime) depEl.value = trips[0].departureTime;
+    if (retEl && trips[0]?.returnTime) retEl.value = trips[0].returnTime;
+
+    if (inquiryForm) inquiryForm.style.display = 'block';
+    if (inquirySuccessPanel) inquirySuccessPanel.style.display = 'none';
+
+    const nIn = document.getElementById('inq-name');
+    const eIn = document.getElementById('inq-email');
+    const pIn = document.getElementById('inq-phone');
+    if (nIn && !nIn.value && verifiedUser.fullName) nIn.value = verifiedUser.fullName;
+    if (eIn && verifiedUser.email) {
+      eIn.value = verifiedUser.email;
+      eIn.readOnly = true;
+    }
+    if (pIn && !pIn.value && verifiedUser.phone) pIn.value = verifiedUser.phone;
+
+    inquiryModal.hidden = false;
+    inquiryModal.classList.add('is-open');
+    inquiryModal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+
+    loadBackendServices().then(() => refreshInquiryQuotes());
+  }
+
+  function closeInquiryModal(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!inquiryModal) return;
+    inquiryModal.hidden = true;
+    inquiryModal.classList.remove('is-open');
+    inquiryModal.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  proceedInquiryBtn?.addEventListener('click', openInquiryModal);
+  inquiryModalClose?.addEventListener('click', (e) => closeInquiryModal(e));
+  inquiryModalBackdrop?.addEventListener('click', (e) => closeInquiryModal(e));
+  inquiryCancelBtn?.addEventListener('click', (e) => closeInquiryModal(e));
+  inquiryDoneBtn?.addEventListener('click', (e) => closeInquiryModal(e));
+
+  // Submit booking enquiries to POST /api/v1/bookings
+  if (inquiryForm) {
+    inquiryForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const trips = getSavedTrips();
+      if (trips.length === 0) return;
+
+      const errEl = document.getElementById('inquiry-api-error');
+      const submitBtn = document.getElementById('inquiry-submit-btn');
+      if (errEl) errEl.style.display = 'none';
+
+      const fullName = (document.getElementById('inq-name')?.value || '').trim();
+      const email = (document.getElementById('inq-email')?.value || '').trim();
+      const phone = (document.getElementById('inq-phone')?.value || '').trim();
+      const occasion = document.getElementById('inq-occasion')?.value || 'Private Cruise';
+      const departureTime = document.getElementById('inq-departure-time')?.value || '09:00';
+      const returnTime = document.getElementById('inq-return-time')?.value || '17:00';
+      const specialRequests = (document.getElementById('inq-notes')?.value || '').trim();
+      const serviceIds = getSelectedServiceIds();
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting Enquiry...';
+      }
+
+      try {
+        let csrfToken = '';
+        try { csrfToken = sessionStorage.getItem('yb_admin_csrf_v1') || ''; } catch {}
+        if (!csrfToken) {
+          try {
+            const cRes = await fetch('/api/v1/auth/csrf', { credentials: 'include' });
+            if (cRes.ok) {
+              const cJson = await cRes.json().catch(() => null);
+              if (cJson?.data?.csrfToken) {
+                csrfToken = cJson.data.csrfToken;
+                try { sessionStorage.setItem('yb_admin_csrf_v1', csrfToken); } catch {}
+              }
+            }
+          } catch {}
+        }
+
+        const createdBookings = [];
+        for (const t of trips) {
+          const payload = {
+            yacht: t.vesselSlug,
+            destination: t.destination,
+            startDate: t.startDate,
+            endDate: t.endDate,
+            departureTime: t.departureTime || departureTime,
+            returnTime: t.returnTime || returnTime,
+            adults: t.adults,
+            children: t.children,
+            charterStyle: (t.charterStyle || 'day').toUpperCase(),
+            fullName,
+            email,
+            phone,
+            occasion,
+            specialRequests: specialRequests || undefined,
+            serviceIds: [...serviceIds].sort()
+          };
+          const bytes = new TextEncoder().encode(JSON.stringify([t.id, payload]));
+          const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+          const idempotencyKey = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+
+          const res = await fetch('/api/v1/bookings', {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(csrfToken ? { 'x-csrf-token': csrfToken } : {})
+            },
+            body: JSON.stringify({ ...payload, idempotencyKey })
+          });
+
+          const json = await res.json().catch(() => null);
+          if (!res.ok) {
+            throw new Error(json?.error?.message || `Booking validation failed (${res.status}).`);
+          }
+          createdBookings.push(json.data);
+        }
+
+        // Clear only the submitted cart items (preserving any items added in another tab)
+        const submittedIds = new Set(trips.map((t) => t.id));
+        saveTrips(getSavedTrips().filter((t) => !submittedIds.has(t.id)));
+        renderCart();
+
+        // Display authoritative confirmation receipt
+        if (inquiryForm) inquiryForm.style.display = 'none';
+        if (inquirySuccessPanel) inquirySuccessPanel.style.display = 'block';
+        if (inquiryRefCode) {
+          inquiryRefCode.textContent = createdBookings.map((b) => b.referenceCode).join(' • ');
+        }
+        const payNowBtn = document.getElementById('inquiry-pay-now-btn');
+        if (payNowBtn && createdBookings.length > 0) {
+          payNowBtn.setAttribute(
+            'href',
+            createdBookings.length === 1
+              ? `/booking/?booking=${encodeURIComponent(createdBookings[0].id)}`
+              : '/account/'
+          );
+        }
+
+        if (inquiryConfirmedDetails) {
+          let totalCombinedCents = 0;
+          let detailsHtml = `
+            <div style="margin-bottom: 0.5rem;"><strong>Lead Guest:</strong> ${escapeHtml(fullName)} &bull; ${escapeHtml(email)} &bull; ${escapeHtml(phone)}</div>
+            <div style="margin-bottom: 0.5rem;"><strong>Occasion:</strong> ${escapeHtml(occasion)} &bull; <strong>Schedule:</strong> ${escapeHtml(departureTime)} – ${escapeHtml(returnTime)}</div>
+            <div style="margin-bottom: 0.75rem;"><strong>Submitted Charter Enquiries:</strong></div>
+          `;
+          createdBookings.forEach((b, idx) => {
+            totalCombinedCents += b.totalCents || 0;
+            const amountLabel = b.totalCents > 0
+              ? '$' + (b.totalCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD'
+              : 'Operator Quote';
+            detailsHtml += `
+              <div style="padding: 0.35rem 0; border-bottom: 1px dashed var(--color-border-subtle); display: flex; justify-content: space-between;">
+                <span>${idx + 1}. ${escapeHtml(b.yacht.name)} (${escapeHtml(b.startDate)} → ${escapeHtml(b.endDate)} • ${escapeHtml(b.referenceCode)})</span>
+                <strong>${amountLabel}</strong>
+              </div>
+            `;
+          });
+          detailsHtml += `
+            <div style="margin-top: 0.5rem; text-align: right; font-weight: 800; font-size: 1rem; color: var(--color-heading);">
+              Authoritative Estimated Total: ${totalCombinedCents > 0 ? '$' + (totalCombinedCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD' : 'Subject to Operator Quote'}
+            </div>
+          `;
+          inquiryConfirmedDetails.innerHTML = detailsHtml;
+        }
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err instanceof Error ? err.message : 'Unable to submit booking enquiry. Please verify dates and guest counts.';
+          errEl.style.display = 'block';
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Booking Enquiry →';
+        }
+      }
+    });
+  }
+
+  // Keyboard accessibility: ESC key cancels/closes any open modal
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (editModal && !editModal.hidden) closeEditModal();
+      if (clearModal && !clearModal.hidden) closeClearModal();
+      if (inquiryModal && !inquiryModal.hidden) closeInquiryModal();
+    }
+  });
+
+  // Initial render
+  renderCart();
+
+  // Listen for cart changes from other tabs or components
+  window.addEventListener('cart-updated', () => renderCart());
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'beast_yatch_cart_v1') renderCart();
+  });
+</script>

@@ -1,0 +1,137 @@
+---
+// Layout.astro
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = "Beast YATCH • South Florida Yacht Charters",
+  description = "Explore 50 luxury yacht charter models across Miami, Fort Lauderdale, and West Palm Beach. Plan your South Florida luxury escape with 3-day minimum hire."
+} = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+
+  <!-- Favicons per requirement: standalone yacht symbol at 16, 32 and svg -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+
+  <!-- Anti-flash Theme Initialization -->
+  <script is:inline>
+    (function() {
+      try {
+        var saved = localStorage.getItem('beast_yatch_theme');
+        var theme = saved === 'dark' || saved === 'light'
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <Header />
+  <main id="main-content">
+    <slot />
+  </main>
+  <Footer />
+
+  <!-- Global Toast Notification Container -->
+  <div id="global-toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    // =============================================
+    // SCROLL-REVEAL INTERSECTION OBSERVER
+    // =============================================
+    const revealSelectors = '.anim-reveal, .anim-slide-left, .anim-slide-right, .anim-scale';
+
+    function initScrollReveal() {
+      const els = document.querySelectorAll(revealSelectors);
+      if (!els.length) return;
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+        els.forEach(el => el.classList.add('is-visible'));
+        return;
+      }
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.01, rootMargin: '0px 0px -16px 0px' });
+
+      els.forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.96) {
+          el.classList.add('is-visible');
+        } else {
+          observer.observe(el);
+        }
+      });
+    }
+
+    // Run on initial load
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initScrollReveal);
+    } else {
+      initScrollReveal();
+    }
+  </script>
+
+  <script>
+    window.addEventListener('show-toast', (e) => {
+      const { message, linkUrl, linkText = 'View Trip Cart →' } = e.detail || {};
+      const container = document.getElementById('global-toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = 'toast-card';
+      toast.innerHTML = `
+        <div class="toast-content">
+          <svg class="toast-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span class="toast-message"></span>
+        </div>
+      `;
+      const msgSpan = toast.querySelector('.toast-message');
+      if (msgSpan) msgSpan.textContent = message || '';
+      if (linkUrl) {
+        try {
+          const url = new URL(linkUrl, window.location.origin);
+          if (url.origin === window.location.origin) {
+            const link = document.createElement('a');
+            link.href = url.href;
+            link.className = 'toast-link';
+            link.textContent = linkText;
+            toast.appendChild(link);
+          }
+        } catch {}
+      }
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('toast-fade-out');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    });
+  </script>
+</body>
+</html>

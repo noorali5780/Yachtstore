@@ -1,0 +1,1208 @@
+---
+// src/pages/admin/index.astro — Beast YATCH Administrative Management Console
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout
+  title="Operations & Admin Console • Beast YATCH"
+  description="Secure Beast YATCH administrative console for managing yachts, bookings, availability, pricing rules, customers, uploads, and audit logs."
+>
+  <section class="admin-hero">
+    <div class="container admin-hero-inner">
+      <div>
+        <span class="eyebrow" style="color: #D4B67E;">Beast YATCH Operations</span>
+        <h1 class="admin-title">Charter Management Console</h1>
+        <p class="admin-sub" id="admin-identity-line">Verifying administrator session...</p>
+      </div>
+      <div class="admin-hero-actions">
+        <a href="/api/v1/docs" target="_blank" rel="noopener" class="btn btn-outline-gold btn-sm">OpenAPI Docs</a>
+        <button type="button" id="admin-refresh-btn" class="btn btn-gold btn-sm">Refresh Data</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="container section" id="admin-loading-box">
+    <p style="color: var(--color-text-muted);">Authenticating session with YatchBeast API...</p>
+  </div>
+
+  <div class="container section" id="admin-console-root" style="display: none;">
+    <div id="admin-global-msg" class="admin-alert" style="display: none;"></div>
+
+    <!-- Navigation Tabs -->
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="admin-tab active" data-tab="overview">Overview</button>
+      <button type="button" class="admin-tab" data-tab="bookings">Bookings &amp; Reservations</button>
+      <button type="button" class="admin-tab" data-tab="yachts">Fleet &amp; Uploads</button>
+      <button type="button" class="admin-tab" data-tab="availability">Availability &amp; Maintenance</button>
+      <button type="button" class="admin-tab" data-tab="pricing">Pricing &amp; Extras</button>
+      <button type="button" class="admin-tab" data-tab="customers">Customers</button>
+      <button type="button" class="admin-tab" data-tab="audit">Audit &amp; Admins</button>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <div class="admin-panel" id="tab-overview">
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <h3 class="panel-heading">Recent Charter Enquiries &amp; Reservations</h3>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Customer</th>
+              <th>Yacht</th>
+              <th>Dates</th>
+              <th>Booking Status</th>
+              <th>Payment</th>
+              <th>Total / Paid</th>
+            </tr>
+          </thead>
+          <tbody id="overview-recent-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: BOOKINGS -->
+    <div class="admin-panel" id="tab-bookings" style="display: none;">
+      <div class="panel-toolbar">
+        <input type="search" id="bk-search" class="admin-input" placeholder="Search reference, Stripe PI, guest name, email, or yacht..." />
+        <select id="bk-status-filter" class="admin-input" style="max-width: 185px;">
+          <option value="">All Booking Statuses</option>
+          <option value="ENQUIRY">ENQUIRY</option>
+          <option value="PENDING">PENDING (Hold)</option>
+          <option value="APPROVED">APPROVED</option>
+          <option value="CONFIRMED">CONFIRMED</option>
+          <option value="COMPLETED">COMPLETED</option>
+          <option value="REJECTED">REJECTED</option>
+          <option value="CANCELLED">CANCELLED</option>
+          <option value="EXPIRED">EXPIRED</option>
+        </select>
+        <select id="bk-payment-filter" class="admin-input" style="max-width: 195px;">
+          <option value="">All Payment Statuses</option>
+          <option value="SUCCEEDED">SUCCEEDED</option>
+          <option value="PENDING">PENDING</option>
+          <option value="PROCESSING">PROCESSING</option>
+          <option value="REQUIRES_ACTION">REQUIRES_ACTION</option>
+          <option value="FAILED">FAILED</option>
+          <option value="REFUNDED">REFUNDED</option>
+          <option value="PARTIALLY_REFUNDED">PARTIALLY_REFUNDED</option>
+          <option value="AWAITING_PROVIDER">AWAITING_PROVIDER</option>
+        </select>
+        <button type="button" id="bk-filter-btn" class="btn btn-primary btn-sm">Filter</button>
+      </div>
+      <div id="bookings-list" class="stack-cards"></div>
+    </div>
+
+    <!-- TAB 3: FLEET & IMAGE UPLOADS -->
+    <div class="admin-panel" id="tab-yachts" style="display: none;">
+      <div class="panel-toolbar">
+        <input type="search" id="yt-search" class="admin-input" placeholder="Search fleet models..." />
+        <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem;">
+          <input type="checkbox" id="yt-show-archived" />
+          <span>Include Archived</span>
+        </label>
+        <button type="button" id="yt-open-create-btn" class="btn btn-gold btn-sm">+ Add New Yacht</button>
+      </div>
+
+      <!-- Create / Edit Yacht Form Drawer -->
+      <form id="yt-form" class="admin-card-form" style="display: none;">
+        <h3 id="yt-form-title" style="margin-bottom: 1rem;">Add New Yacht</h3>
+        <input type="hidden" id="yt-edit-id" />
+        <div class="form-grid-3">
+          <label>Model Name *<input type="text" id="yt-name" class="admin-input" required /></label>
+          <label>URL Slug *<input type="text" id="yt-slug" class="admin-input" placeholder="e.g. azimut-fly-72" required /></label>
+          <label>Category *
+            <select id="yt-category" class="admin-input">
+              <option value="Motor Yachts">Motor Yachts</option>
+              <option value="Motorboats">Motorboats</option>
+              <option value="Power Catamarans">Power Catamarans</option>
+              <option value="Sailboats">Sailboats</option>
+              <option value="Sailing Catamarans">Sailing Catamarans</option>
+              <option value="Superyachts">Superyachts</option>
+              <option value="Trawlers">Trawlers</option>
+            </select>
+          </label>
+          <label>Base Berths *<input type="number" id="yt-base-berths" class="admin-input" min="0" max="40" value="4" required /></label>
+          <label>Max Berths *<input type="number" id="yt-max-berths" class="admin-input" min="0" max="40" value="6" required /></label>
+          <label>Day Rate USD (8h)<input type="number" id="yt-day-rate" class="admin-input" min="100" placeholder="e.g. 5000" /></label>
+          <label>Overnight Rate USD (24h)<input type="number" id="yt-over-rate" class="admin-input" min="100" placeholder="Leave blank if day-only" /></label>
+          <label style="display:flex;align-items:center;gap:0.5rem;padding-top:1.5rem;">
+            <input type="checkbox" id="yt-featured" /> Featured on Home
+          </label>
+          <label style="display:flex;align-items:center;gap:0.5rem;padding-top:1.5rem;">
+            <input type="checkbox" id="yt-visible" checked /> Visible in Public Catalog
+          </label>
+        </div>
+        <label style="display:block;margin-top:0.75rem;">Description *
+          <textarea id="yt-desc" class="admin-input" rows="3" required></textarea>
+        </label>
+        <div style="display:flex;gap:0.75rem;margin-top:1rem;">
+          <button type="submit" class="btn btn-gold btn-sm">Save Yacht</button>
+          <button type="button" id="yt-cancel-btn" class="btn btn-secondary btn-sm">Cancel</button>
+        </div>
+      </form>
+
+      <!-- Image Upload Box -->
+      <form id="yt-upload-form" class="admin-card-form">
+        <h4 style="margin-bottom: 0.75rem;">Upload Optimized Yacht Photograph (JPEG, PNG, WebP &rarr; Secure WebP)</h4>
+        <div class="form-grid-3">
+          <label>Target Yacht *
+            <select id="up-yacht-id" class="admin-input" required></select>
+          </label>
+          <label>Photo Caption
+            <input type="text" id="up-caption" class="admin-input" placeholder="Exterior Starboard Profile" />
+          </label>
+          <label>Image File (Max 10MB) *
+            <input type="file" id="up-file" accept="image/jpeg,image/png,image/webp" class="admin-input" required />
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" style="margin-top: 0.75rem;">Upload &amp; Attach Photo</button>
+      </form>
+
+      <div id="yachts-admin-list" class="stack-cards"></div>
+    </div>
+
+    <!-- TAB 4: AVAILABILITY & MAINTENANCE -->
+    <div class="admin-panel" id="tab-availability" style="display: none;">
+      <form id="av-create-form" class="admin-card-form">
+        <h3 style="margin-bottom: 0.75rem;">Add Calendar Block or Maintenance Period</h3>
+        <div class="form-grid-3">
+          <label>Yacht *<select id="av-yacht-id" class="admin-input" required></select></label>
+          <label>Entry Type
+            <select id="av-entry-type" class="admin-input">
+              <option value="BLOCK">Unavailable / Blackout Block</option>
+              <option value="MAINTENANCE">Scheduled Maintenance Period</option>
+            </select>
+          </label>
+          <label>Reason / Title *<input type="text" id="av-reason" class="admin-input" placeholder="Annual USCG inspection / Owner hold" required /></label>
+          <label>Start Date *<input type="date" id="av-start" class="admin-input" required /></label>
+          <label>End Date *<input type="date" id="av-end" class="admin-input" required /></label>
+        </div>
+        <button type="submit" class="btn btn-gold btn-sm" style="margin-top: 0.75rem;">Save Calendar Block</button>
+      </form>
+      <div id="availability-admin-list" class="stack-cards"></div>
+    </div>
+
+    <!-- TAB 5: PRICING & EXTRAS -->
+    <div class="admin-panel" id="tab-pricing" style="display: none;">
+      <form id="pr-create-form" class="admin-card-form">
+        <h3 style="margin-bottom: 0.75rem;">Create Dynamic Pricing Rule</h3>
+        <div class="form-grid-3">
+          <label>Rule Name / Code *<input type="text" id="pr-name" class="admin-input" placeholder="Holiday Peak +15% or VIP10" required /></label>
+          <label>Rule Type
+            <select id="pr-type" class="admin-input">
+              <option value="SEASONAL">Seasonal Date Multiplier</option>
+              <option value="WEEKEND">Weekend Adjustment (Fri/Sat)</option>
+              <option value="DURATION_DISCOUNT">Multi-Day Duration Discount</option>
+              <option value="TAX_FEE">Tax / Charter Fee</option>
+              <option value="CUSTOM_DISCOUNT">Authorized Discount Code</option>
+            </select>
+          </label>
+          <label>Percentage Delta (%)<input type="number" step="0.5" id="pr-pct" class="admin-input" placeholder="e.g. 15 or -10" required /></label>
+          <label>Start Date (Optional)<input type="date" id="pr-start" class="admin-input" /></label>
+          <label>End Date (Optional)<input type="date" id="pr-end" class="admin-input" /></label>
+          <label>Min Duration Days (Optional)<input type="number" id="pr-mindays" class="admin-input" min="1" /></label>
+        </div>
+        <button type="submit" class="btn btn-gold btn-sm" style="margin-top: 0.75rem;">Create Pricing Rule</button>
+      </form>
+      <div id="pricing-admin-list" class="stack-cards"></div>
+    </div>
+
+    <!-- TAB 6: CUSTOMERS -->
+    <div class="admin-panel" id="tab-customers" style="display: none;">
+      <div class="panel-toolbar">
+        <input type="search" id="cu-search" class="admin-input" placeholder="Search customer name, email, or phone..." />
+        <button type="button" id="cu-search-btn" class="btn btn-primary btn-sm">Search</button>
+      </div>
+      <div id="customers-admin-list" class="stack-cards"></div>
+    </div>
+
+    <!-- TAB 7: AUDIT LOGS & ADMIN ACCOUNTS -->
+    <div class="admin-panel" id="tab-audit" style="display: none;">
+      <form id="adm-user-form" class="admin-card-form">
+        <h3 style="margin-bottom: 0.75rem;">Create Staff / Administrator Account (SUPER_ADMIN only)</h3>
+        <div class="form-grid-3">
+          <label>Full Name *<input type="text" id="au-name" class="admin-input" required /></label>
+          <label>Username *<input type="text" id="au-username" class="admin-input" required /></label>
+          <label>Email *<input type="email" id="au-email" class="admin-input" required /></label>
+          <label>Role
+            <select id="au-role" class="admin-input">
+              <option value="OPERATOR">OPERATOR</option>
+              <option value="MANAGER">MANAGER</option>
+              <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+            </select>
+          </label>
+          <label>Initial Password (min 10 chars) *<input type="password" id="au-pass" minlength="10" class="admin-input" required /></label>
+        </div>
+        <button type="submit" class="btn btn-gold btn-sm" style="margin-top: 0.75rem;">Create Admin Account</button>
+      </form>
+
+      <h3 class="panel-heading">Security &amp; Operations Audit Trail</h3>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Actor</th>
+              <th>Action</th>
+              <th>Entity</th>
+              <th>IP</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .admin-hero {
+    background: var(--color-navy);
+    color: var(--color-text-light);
+    padding: 2.5rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .admin-hero-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+  .admin-title {
+    color: var(--color-text-light);
+    font-size: 2rem;
+    margin-bottom: 0.25rem;
+  }
+  .admin-sub {
+    color: rgba(250, 248, 242, 0.8);
+    font-size: 0.92rem;
+  }
+  .admin-hero-actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+    padding-bottom: 1rem;
+    margin-bottom: 1.75rem;
+  }
+  .admin-tab {
+    padding: 0.55rem 1rem;
+    border: 1px solid var(--color-border-subtle);
+    background: var(--color-surface);
+    color: var(--color-heading);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    font-size: 0.86rem;
+    cursor: pointer;
+  }
+  .admin-tab.active {
+    background: var(--color-navy);
+    color: #FFFFFF;
+    border-color: var(--color-gold);
+  }
+  :global(html[data-theme="dark"]) .admin-tab.active {
+    background: var(--color-gold);
+    color: #0C0E13;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  :global(.kpi-card) {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+  }
+  :global(.kpi-label) {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--color-text-muted);
+    font-weight: 700;
+  }
+  :global(.kpi-value) {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--color-heading);
+    margin-top: 0.25rem;
+  }
+  .panel-heading {
+    margin: 1.5rem 0 1rem 0;
+    font-size: 1.25rem;
+  }
+  .panel-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 1.25rem;
+  }
+  .admin-input {
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    width: 100%;
+  }
+  .panel-toolbar .admin-input {
+    flex: 1;
+    min-width: 220px;
+  }
+  .admin-card-form {
+    background: var(--color-surface);
+    border: 1px solid var(--color-gold);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .admin-card-form label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-heading);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.85rem;
+  }
+  .stack-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  :global(.item-row-card) {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+  }
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  .admin-table th,
+  .admin-table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+  .admin-table th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+  .admin-alert {
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 1.25rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .admin-alert.ok {
+    background: rgba(34, 84, 61, 0.12);
+    color: #22543D;
+    border: 1px solid rgba(34, 84, 61, 0.35);
+  }
+  .admin-alert.err {
+    background: var(--color-error-bg);
+    color: var(--color-error);
+    border: 1px solid rgba(155, 44, 44, 0.35);
+  }
+</style>
+
+<script>
+  import { apiFetch, setStoredCsrfToken } from '../../scripts/api';
+
+  const loadingBox = document.getElementById('admin-loading-box');
+  const rootBox = document.getElementById('admin-console-root');
+  const idLine = document.getElementById('admin-identity-line');
+  const msgBox = document.getElementById('admin-global-msg');
+
+  let cachedYachts: any[] = [];
+  let canIssueRefunds = false;
+
+  function flash(text: string, kind: 'ok' | 'err' = 'ok') {
+    if (!msgBox) return;
+    msgBox.textContent = text;
+    msgBox.className = `admin-alert ${kind}`;
+    msgBox.style.display = 'block';
+    setTimeout(() => {
+      msgBox.style.display = 'none';
+    }, 5000);
+  }
+
+  function esc(val: any): string {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Tab switching
+  document.querySelectorAll<HTMLButtonElement>('.admin-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.admin-tab').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll<HTMLElement>('.admin-panel').forEach((p) => (p.style.display = 'none'));
+      btn.classList.add('active');
+      const target = document.getElementById(`tab-${btn.dataset.tab}`);
+      if (target) target.style.display = 'block';
+    });
+  });
+
+  async function loadOverview() {
+    const d = await apiFetch<any>('/api/v1/admin/dashboard');
+    const kpiGrid = document.getElementById('kpi-grid');
+    if (kpiGrid) {
+      const confirmedUsd =
+        '$' +
+        ((d.bookings.confirmedTotalCents || 0) / 100).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      const netCollectedUsd =
+        '$' +
+        ((d.payments?.netCollectedCents || 0) / 100).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      const reconCount = d.payments?.reconciliationAlerts || 0;
+      kpiGrid.innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Active Fleet</div><div class="kpi-value">${d.fleet.visible} / ${d.fleet.total}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Pending / Holds</div><div class="kpi-value">${d.bookings.enquiries} / ${d.bookings.pendingHolds ?? 0}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Confirmed Charters</div><div class="kpi-value">${d.bookings.confirmed}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Confirmed Volume</div><div class="kpi-value">${confirmedUsd}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Net Card Collected</div><div class="kpi-value">${netCollectedUsd}</div></div>
+        <div class="kpi-card" style="${reconCount > 0 ? 'border-color:var(--color-error);' : ''}"><div class="kpi-label">Reconciliation Alerts</div><div class="kpi-value" style="${reconCount > 0 ? 'color:var(--color-error);' : ''}">${reconCount}</div></div>
+      `;
+    }
+    const tbody = document.getElementById('overview-recent-tbody');
+    if (tbody) {
+      tbody.innerHTML =
+        (d.recentBookings || [])
+          .map((b: any) => {
+            const totalTxt =
+              b.totalCents > 0
+                ? '$' +
+                  (b.totalCents / 100).toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                  })
+                : 'Quote';
+            const paidTxt =
+              b.amountPaidCents > 0
+                ? ' / $' +
+                  (b.amountPaidCents / 100).toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                  }) +
+                  ' paid'
+                : '';
+            return `
+          <tr>
+            <td><strong>${esc(b.referenceCode)}</strong>${b.payment?.checkoutReference ? `<br/><small>${esc(b.payment.checkoutReference)}</small>` : ''}</td>
+            <td>${esc(b.customer?.fullName)}<br/><small>${esc(b.customer?.email)}</small></td>
+            <td>${esc(b.yacht?.name)}</td>
+            <td>${esc(String(b.startDate).slice(0, 10))} &rarr; ${esc(String(b.endDate).slice(0, 10))}</td>
+            <td><strong>${esc(b.status)}</strong></td>
+            <td><span class="badge badge-gold">${esc(b.paymentStatus || 'AWAITING_PROVIDER')}</span></td>
+            <td>${totalTxt}${paidTxt}</td>
+          </tr>
+        `;
+          })
+          .join('') || '<tr><td colspan="7">No charter enquiries or reservations submitted yet.</td></tr>';
+    }
+  }
+
+  async function loadBookings() {
+    const search = (document.getElementById('bk-search') as HTMLInputElement)?.value || '';
+    const status = (document.getElementById('bk-status-filter') as HTMLSelectElement)?.value || '';
+    const payStatus = (document.getElementById('bk-payment-filter') as HTMLSelectElement)?.value || '';
+    const qs = new URLSearchParams();
+    if (search) qs.set('search', search);
+    if (status) qs.set('status', status);
+    if (payStatus) qs.set('paymentStatus', payStatus);
+
+    const bookings = await apiFetch<any[]>(`/api/v1/admin/bookings?${qs.toString()}`);
+    const list = document.getElementById('bookings-list');
+    if (!list) return;
+
+    list.innerHTML =
+      bookings
+        .map((b) => {
+          const amount =
+            b.totalCents > 0
+              ? '$' + (b.totalCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD'
+              : 'Quote Required';
+          const paidStr =
+            '$' + ((b.amountPaidCents || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD';
+          const refundedStr =
+            b.amountRefundedCents > 0
+              ? '$' + (b.amountRefundedCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD'
+              : '$0.00 USD';
+
+          const p = b.payment;
+          const paymentRemainingCents = p
+            ? Math.max(0, (p.amountReceivedCents || 0) - (p.amountRefundedCents || 0))
+            : 0;
+          const bookingPaidCents = b.amountPaidCents > 0 ? b.amountPaidCents : b.totalCents || 0;
+          const bookingRemainingCents = Math.max(0, bookingPaidCents - (b.amountRefundedCents || 0));
+          const remainingRefundableCents = p
+            ? Math.min(paymentRemainingCents, bookingRemainingCents)
+            : 0;
+          const showRefundControls =
+            canIssueRefunds &&
+            p &&
+            (p.status === 'SUCCEEDED' || p.status === 'PARTIALLY_REFUNDED') &&
+            remainingRefundableCents > 0;
+
+          const createdTs = b.createdAt ? new Date(b.createdAt).toLocaleString() : '—';
+          const paidTs = (p?.paidAt || b.paidAt) ? new Date(p?.paidAt || b.paidAt).toLocaleString() : '—';
+          const cardMask =
+            p?.paymentMethodBrand && p?.paymentMethodLast4
+              ? ` &bull; Card: ${esc(p.paymentMethodBrand.toUpperCase())} •••• ${esc(p.paymentMethodLast4)}`
+              : '';
+
+          const reconAlertHtml = p?.reconciliationRequired
+            ? `<div style="margin:0.5rem 0;padding:0.6rem 0.85rem;background:var(--color-error-bg);color:var(--color-error);border:1px solid rgba(166,51,51,0.35);border-radius:var(--radius-sm);font-size:0.82rem;font-weight:700;">
+                [RECONCILIATION REQUIRED] ${esc(p.reconciliationReason || 'Verify Stripe payment & refund status immediately.')}
+               </div>`
+            : '';
+
+          const refundsHistoryHtml =
+            Array.isArray(p?.refunds) && p.refunds.length > 0
+              ? `<div style="font-size:0.78rem;color:var(--color-text-muted);margin-bottom:0.55rem;">
+                  <strong>Refund Audit:</strong> ${p.refunds
+                    .map(
+                      (rf: any) =>
+                        `${esc(rf.stripeRefundId)} ($${(rf.amountCents / 100).toFixed(2)} — ${esc(rf.status)}${rf.reason ? `: ${esc(rf.reason)}` : ''})`
+                    )
+                    .join(' | ')}
+                 </div>`
+              : '';
+
+          return `
+            <div class="item-row-card">
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+                <div>
+                  <strong>${esc(b.referenceCode)}</strong>
+                  ${p?.checkoutReference ? ` <small style="color:var(--color-text-muted);">(${esc(p.checkoutReference)})</small>` : ''}
+                  &bull; <strong>${esc(b.yacht?.name)}</strong> (${esc(b.destination?.displayName)})
+                </div>
+                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                  <span class="badge badge-navy">Booking: ${esc(b.status)}</span>
+                  <span class="badge badge-gold">Payment: ${esc(b.paymentStatus || 'AWAITING_PROVIDER')}</span>
+                </div>
+              </div>
+              ${reconAlertHtml}
+              <div style="font-size:0.85rem;color:var(--color-text-muted);margin-bottom:0.65rem;line-height:1.55;">
+                Guest: <strong>${esc(b.customer?.fullName)}</strong> (${esc(b.customer?.email)} &bull; ${esc(b.customer?.phone || 'no phone')})<br/>
+                Schedule: ${esc(String(b.startDate).slice(0, 10))} to ${esc(String(b.endDate).slice(0, 10))} (${b.durationDays}d, ${esc(b.departureTime)}–${esc(b.returnTime)}) &bull; ${b.totalGuests} guests &bull; ${esc(b.charterStyle)}<br/>
+                Financials: Total <strong>${amount}</strong> &bull; Paid: <strong>${paidStr}</strong> &bull; Refunded: <strong>${refundedStr}</strong>${cardMask}<br/>
+                Stripe Ref: <code>${esc(p?.stripePaymentIntentId || b.paymentProviderRef || '—')}</code> &bull; Created: ${esc(createdTs)} &bull; Paid At: ${esc(paidTs)}
+                ${b.specialRequests ? `<br/>Special Requests: <em>${esc(b.specialRequests)}</em>` : ''}
+              </div>
+              ${refundsHistoryHtml}
+              <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                <input type="text" class="admin-input bk-note-input" data-id="${b.id}" value="${esc(b.internalNotes || '')}" placeholder="Internal operator notes..." style="max-width:280px;" />
+                ${!p && !b.amountPaidCents && (b.pricingStatus === 'QUOTE_REQUIRED' || b.totalCents < 50) &&
+                  ['ENQUIRY', 'APPROVED', 'CONFIRMED'].includes(b.status)
+                  ? `<label>Final quote (USD)
+                      <input class="admin-input bk-quote-input" data-id="${esc(b.id)}" type="number"
+                        min="0.50" max="1000000" step="0.01" placeholder="Enter total to enable payment" />
+                    </label>`
+                  : ''}
+                <button type="button" class="btn btn-secondary btn-sm bk-action-btn" data-id="${b.id}" data-status="APPROVED">Approve</button>
+                <button type="button" class="btn btn-gold btn-sm bk-action-btn" data-id="${b.id}" data-status="CONFIRMED">Confirm</button>
+                <button type="button" class="btn btn-outline btn-sm bk-action-btn" data-id="${b.id}" data-status="COMPLETED">Complete</button>
+                <button type="button" class="btn btn-outline btn-sm bk-action-btn" data-id="${b.id}" data-status="REJECTED">Reject</button>
+                <button type="button" class="btn btn-outline btn-sm bk-action-btn" data-id="${b.id}" data-status="CANCELLED">Cancel</button>
+              </div>
+              ${
+                showRefundControls
+                  ? `<div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px dashed var(--color-border-subtle);display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                      <span style="font-size:0.8rem;font-weight:700;color:var(--color-heading);">Stripe Refund (Max $${(remainingRefundableCents / 100).toFixed(2)}):</span>
+                      <input type="number" step="0.01" min="0.01" max="${(remainingRefundableCents / 100).toFixed(2)}" class="admin-input bk-refund-usd" data-id="${b.id}" placeholder="Full ($${(remainingRefundableCents / 100).toFixed(2)})" style="max-width:155px;" />
+                      <input type="text" class="admin-input bk-refund-reason" data-id="${b.id}" placeholder="Audit reason (required)..." style="max-width:280px;" />
+                      <button type="button" class="btn btn-outline btn-sm bk-refund-btn" data-id="${b.id}" style="color:var(--color-error);border-color:rgba(166,51,51,0.4);">Issue Refund</button>
+                    </div>`
+                  : ''
+              }
+            </div>
+          `;
+        })
+        .join('') || '<p>No matching bookings found.</p>';
+
+    list.querySelectorAll<HTMLButtonElement>('.bk-action-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id!;
+        const nextStatus = btn.dataset.status!;
+        const noteInput = list.querySelector<HTMLInputElement>(`.bk-note-input[data-id="${id}"]`);
+        const quoteInput = list.querySelector<HTMLInputElement>(`.bk-quote-input[data-id="${id}"]`);
+        let approvedTotalCents: number | undefined;
+        if (quoteInput && (nextStatus === 'APPROVED' || nextStatus === 'CONFIRMED')) {
+          if (!quoteInput.reportValidity()) return;
+          if (quoteInput.value) {
+            const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(quoteInput.value);
+            if (!match) {
+              flash('Enter the USD total with up to two decimal places.', 'err');
+              quoteInput.focus();
+              return;
+            }
+            approvedTotalCents = Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0'));
+          }
+        }
+        try {
+          await apiFetch(`/api/v1/admin/bookings/${id}`, {
+            method: 'PATCH',
+            csrf: true,
+            body: JSON.stringify({
+              status: nextStatus,
+              approvedTotalCents,
+              internalNotes: noteInput?.value ?? undefined
+            })
+          });
+          flash(`Booking updated to ${nextStatus}.`);
+          await Promise.all([loadBookings(), loadOverview(), loadAvailability(), loadAuditLogs()]);
+        } catch (err: any) {
+          flash(err?.message || 'Booking status update failed.', 'err');
+        }
+      });
+    });
+
+    list.querySelectorAll<HTMLButtonElement>('.bk-refund-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id!;
+        const usdInput = list.querySelector<HTMLInputElement>(`.bk-refund-usd[data-id="${id}"]`);
+        const reasonInput = list.querySelector<HTMLInputElement>(`.bk-refund-reason[data-id="${id}"]`);
+        const reason = reasonInput?.value.trim() || '';
+        if (reason.length < 3) {
+          flash('Please enter an audit reason (at least 3 characters) before issuing a Stripe refund.', 'err');
+          reasonInput?.focus();
+          return;
+        }
+
+        const rawUsd = usdInput?.value.trim() || '';
+        const amountCents = rawUsd ? Math.round(Number(rawUsd) * 100) : undefined;
+        const confirmLabel = amountCents
+          ? `$${(amountCents / 100).toFixed(2)} USD`
+          : 'the full remaining refundable booking balance';
+        if (!window.confirm(`Confirm issuing a Stripe refund of ${confirmLabel}? This action cannot be undone.`)) {
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Refunding...';
+
+        try {
+          await apiFetch(`/api/v1/admin/bookings/${id}/refund`, {
+            method: 'POST',
+            csrf: true,
+            body: JSON.stringify({
+              ...(amountCents ? { amountCents } : {}),
+              reason
+            })
+          });
+          flash('Stripe refund issued and recorded in audit trail.');
+          await Promise.all([loadBookings(), loadOverview(), loadAvailability(), loadAuditLogs()]);
+        } catch (err: any) {
+          flash(err?.message || 'Stripe refund failed.', 'err');
+          btn.disabled = false;
+          btn.textContent = 'Issue Refund';
+        }
+      });
+    });
+  }
+
+  async function loadYachts() {
+    const search = (document.getElementById('yt-search') as HTMLInputElement)?.value || '';
+    const incArch = (document.getElementById('yt-show-archived') as HTMLInputElement)?.checked;
+    const qs = new URLSearchParams({ includeArchived: incArch ? 'true' : 'false' });
+    if (search) qs.set('search', search);
+
+    cachedYachts = await apiFetch<any[]>(`/api/v1/admin/yachts?${qs.toString()}`);
+
+    const selectHtml = cachedYachts
+      .filter((y) => !y.isArchived)
+      .map((y) => `<option value="${y.id}">${esc(y.name)} (${esc(y.category?.name)})</option>`)
+      .join('');
+    const upSelect = document.getElementById('up-yacht-id');
+    const avSelect = document.getElementById('av-yacht-id');
+    if (upSelect) upSelect.innerHTML = selectHtml;
+    if (avSelect) avSelect.innerHTML = selectHtml;
+
+    const list = document.getElementById('yachts-admin-list');
+    if (!list) return;
+    list.innerHTML = cachedYachts
+      .map(
+        (y) => `
+        <div class="item-row-card" style="${y.isArchived ? 'opacity:0.6;' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+            <div>
+              <strong>${esc(y.name)}</strong> <small>(/${esc(y.slug)}/)</small> &bull; ${esc(y.category?.name)}
+              ${y.isFeatured ? ' <span class="badge badge-gold">Featured</span>' : ''}
+              ${!y.isVisible ? ' <span class="badge badge-navy">Hidden</span>' : ''}
+              ${y.isArchived ? ' <span class="badge badge-navy">Archived</span>' : ''}
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+              <button type="button" class="btn btn-secondary btn-sm yt-edit-btn" data-id="${y.id}">Edit</button>
+              ${
+                y.isArchived
+                  ? `<button type="button" class="btn btn-outline btn-sm yt-restore-btn" data-id="${y.id}">Restore</button>`
+                  : `<button type="button" class="btn btn-outline btn-sm yt-archive-btn" data-id="${y.id}">Archive</button>`
+              }
+            </div>
+          </div>
+          <div style="font-size:0.84rem;color:var(--color-text-muted);margin-top:0.4rem;">
+            Berths: ${y.baseBerths}–${y.maxBerths} &bull; Day: ${y.dayHireEst ? '$' + y.dayHireEst.toLocaleString() : 'Quote'} &bull; Overnight: ${y.overnightHireEst ? '$' + y.overnightHireEst.toLocaleString() : 'Day-only'} &bull; Gallery Photos: ${y.images?.length || 0}
+          </div>
+          ${
+            Array.isArray(y.images) && y.images.length > 0
+              ? `<div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.6rem;">
+                  ${y.images
+                    .map(
+                      (im: any, idx: number) => `
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.76rem;padding:0.2rem 0.5rem;border:1px solid var(--color-border-subtle);border-radius:var(--radius-sm);background:var(--color-base);">
+                      <a href="${esc(im.url)}" target="_blank" rel="noopener">Photo ${idx + 1}</a>
+                      <button type="button" class="yt-del-img-btn" data-yacht="${y.id}" data-img="${im.id}" title="Remove photo" style="border:none;background:none;color:var(--color-error);cursor:pointer;font-weight:700;">&times;</button>
+                    </span>
+                  `
+                    )
+                    .join('')}
+                </div>`
+              : ''
+          }
+        </div>
+      `
+      )
+      .join('');
+
+    list.querySelectorAll<HTMLButtonElement>('.yt-edit-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const y = cachedYachts.find((item) => item.id === btn.dataset.id);
+        if (!y) return;
+        const form = document.getElementById('yt-form')!;
+        form.style.display = 'block';
+        document.getElementById('yt-form-title')!.textContent = `Edit ${y.name}`;
+        (document.getElementById('yt-edit-id') as HTMLInputElement).value = y.id;
+        (document.getElementById('yt-name') as HTMLInputElement).value = y.name;
+        (document.getElementById('yt-slug') as HTMLInputElement).value = y.slug;
+        (document.getElementById('yt-category') as HTMLSelectElement).value = y.category?.name || 'Motor Yachts';
+        (document.getElementById('yt-base-berths') as HTMLInputElement).value = String(y.baseBerths);
+        (document.getElementById('yt-max-berths') as HTMLInputElement).value = String(y.maxBerths);
+        (document.getElementById('yt-day-rate') as HTMLInputElement).value = y.dayHireEst ? String(y.dayHireEst) : '';
+        (document.getElementById('yt-over-rate') as HTMLInputElement).value = y.overnightHireEst ? String(y.overnightHireEst) : '';
+        (document.getElementById('yt-featured') as HTMLInputElement).checked = Boolean(y.isFeatured);
+        (document.getElementById('yt-visible') as HTMLInputElement).checked = Boolean(y.isVisible);
+        (document.getElementById('yt-desc') as HTMLTextAreaElement).value = y.description || '';
+        form.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+
+    list.querySelectorAll<HTMLButtonElement>('.yt-archive-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!window.confirm('Archive this yacht and hide it from the public fleet catalog?')) return;
+        try {
+          await apiFetch(`/api/v1/admin/yachts/${btn.dataset.id}`, { method: 'DELETE', csrf: true });
+          flash('Yacht archived safely.');
+          await Promise.all([loadYachts(), loadOverview()]);
+        } catch (err: any) {
+          flash(err?.message || 'Archive failed', 'err');
+        }
+      });
+    });
+
+    list.querySelectorAll<HTMLButtonElement>('.yt-restore-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await apiFetch(`/api/v1/admin/yachts/${btn.dataset.id}`, {
+            method: 'PATCH',
+            csrf: true,
+            body: JSON.stringify({ isArchived: false, isVisible: true })
+          });
+          flash('Yacht restored to active catalog.');
+          await Promise.all([loadYachts(), loadOverview()]);
+        } catch (err: any) {
+          flash(err?.message || 'Restore failed', 'err');
+        }
+      });
+    });
+
+    list.querySelectorAll<HTMLButtonElement>('.yt-del-img-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await apiFetch(`/api/v1/admin/yachts/${btn.dataset.yacht}/images/${btn.dataset.img}`, {
+            method: 'DELETE',
+            csrf: true
+          });
+          flash('Gallery photo removed.');
+          await loadYachts();
+        } catch (err: any) {
+          flash(err?.message || 'Could not remove photo', 'err');
+        }
+      });
+    });
+  }
+
+  async function loadAvailability() {
+    const data = await apiFetch<any>('/api/v1/admin/availability');
+    const list = document.getElementById('availability-admin-list');
+    if (!list) return;
+    const rows: string[] = [];
+
+    for (const c of data.confirmedBookings || []) {
+      rows.push(`<div class="item-row-card"><strong>[CONFIRMED CHARTER]</strong> ${esc(c.yacht?.name)} &bull; ${esc(String(c.startDate).slice(0, 10))} to ${esc(String(c.endDate).slice(0, 10))} &bull; Ref: ${esc(c.referenceCode)}</div>`);
+    }
+    for (const m of data.maintenance || []) {
+      rows.push(`<div class="item-row-card" style="display:flex;justify-content:space-between;align-items:center;"><span><strong>[MAINTENANCE]</strong> ${esc(m.yacht?.name)} &bull; ${esc(String(m.startDate).slice(0, 10))} to ${esc(String(m.endDate).slice(0, 10))} &bull; ${esc(m.title)}</span><button class="btn btn-outline btn-sm av-del-btn" data-id="${m.id}" data-type="MAINTENANCE">Remove</button></div>`);
+    }
+    for (const b of data.blocks || []) {
+      rows.push(`<div class="item-row-card" style="display:flex;justify-content:space-between;align-items:center;"><span><strong>[${esc(b.blockType)}]</strong> ${esc(b.yacht?.name)} &bull; ${esc(String(b.startDate).slice(0, 10))} to ${esc(String(b.endDate).slice(0, 10))} &bull; ${esc(b.reason || '')}</span><button class="btn btn-outline btn-sm av-del-btn" data-id="${b.id}" data-type="BLOCK">Remove</button></div>`);
+    }
+    list.innerHTML = rows.join('') || '<p>No calendar blocks or confirmed reservations scheduled.</p>';
+
+    list.querySelectorAll<HTMLButtonElement>('.av-del-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await apiFetch(`/api/v1/admin/availability/${btn.dataset.id}?entryType=${btn.dataset.type}`, {
+            method: 'DELETE',
+            csrf: true
+          });
+          flash('Calendar block removed.');
+          await loadAvailability();
+        } catch (err: any) {
+          flash(err?.message || 'Delete failed', 'err');
+        }
+      });
+    });
+  }
+
+  async function loadPricing() {
+    const data = await apiFetch<any>('/api/v1/admin/pricing');
+    const list = document.getElementById('pricing-admin-list');
+    if (!list) return;
+    list.innerHTML =
+      (data.rules || [])
+        .map(
+          (r: any) => `
+        <div class="item-row-card" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong>${esc(r.name)}</strong> (${esc(r.ruleType)}) &bull; Delta: ${r.percentageDelta ?? 0}%
+            ${r.startDate ? ` &bull; ${String(r.startDate).slice(0, 10)} → ${String(r.endDate || '').slice(0, 10)}` : ''}
+          </div>
+          <button type="button" class="btn btn-outline btn-sm pr-toggle-btn" data-id="${r.id}" data-active="${r.isActive}">
+            ${r.isActive ? 'Active (Disable)' : 'Disabled (Enable)'}
+          </button>
+        </div>
+      `
+        )
+        .join('') || '<p>Using baseline spreadsheet vessel rates (no dynamic override rules active).</p>';
+
+    list.querySelectorAll<HTMLButtonElement>('.pr-toggle-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const active = btn.dataset.active === 'true';
+        try {
+          await apiFetch(`/api/v1/admin/pricing/${btn.dataset.id}`, {
+            method: 'PATCH',
+            csrf: true,
+            body: JSON.stringify({ isActive: !active })
+          });
+          flash('Pricing rule updated.');
+          await loadPricing();
+        } catch (err: any) {
+          flash(err?.message || 'Update failed', 'err');
+        }
+      });
+    });
+  }
+
+  async function loadCustomers() {
+    const q = (document.getElementById('cu-search') as HTMLInputElement)?.value || '';
+    const customers = await apiFetch<any[]>(`/api/v1/admin/customers?search=${encodeURIComponent(q)}`);
+    const list = document.getElementById('customers-admin-list');
+    if (!list) return;
+    list.innerHTML =
+      customers
+        .map(
+          (c) => `
+        <div class="item-row-card">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+            <div>
+              <strong>${esc(c.fullName)}</strong> &bull; ${esc(c.email)} &bull; ${esc(c.phone)}
+              <span class="badge badge-gold">${esc(c.accountStatus)}</span>
+            </div>
+            <div style="font-size:0.82rem;color:var(--color-text-muted);">
+              Enquiries / Bookings: <strong>${c._count?.bookings ?? 0}</strong>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.65rem;align-items:center;">
+            <select class="admin-input cu-status-sel" data-id="${c.id}" style="max-width:160px;">
+              <option value="ACTIVE" ${c.accountStatus === 'ACTIVE' ? 'selected' : ''}>ACTIVE</option>
+              <option value="VIP" ${c.accountStatus === 'VIP' ? 'selected' : ''}>VIP</option>
+              <option value="SUSPENDED" ${c.accountStatus === 'SUSPENDED' ? 'selected' : ''}>SUSPENDED</option>
+            </select>
+            <input type="text" class="admin-input cu-notes-in" data-id="${c.id}" value="${esc(c.adminNotes || '')}" placeholder="Protected operator notes..." style="max-width:340px;" />
+            <button type="button" class="btn btn-secondary btn-sm cu-save-btn" data-id="${c.id}">Save Customer</button>
+          </div>
+        </div>
+      `
+        )
+        .join('') || '<p>No customer records yet.</p>';
+
+    list.querySelectorAll<HTMLButtonElement>('.cu-save-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id!;
+        const statusSel = list.querySelector<HTMLSelectElement>(`.cu-status-sel[data-id="${id}"]`);
+        const notesIn = list.querySelector<HTMLInputElement>(`.cu-notes-in[data-id="${id}"]`);
+        try {
+          await apiFetch(`/api/v1/admin/customers/${id}`, {
+            method: 'PATCH',
+            csrf: true,
+            body: JSON.stringify({
+              accountStatus: statusSel?.value,
+              adminNotes: notesIn?.value ?? null
+            })
+          });
+          flash('Customer record updated.');
+          await loadCustomers();
+        } catch (err: any) {
+          flash(err?.message || 'Customer update failed', 'err');
+        }
+      });
+    });
+  }
+
+  async function loadAuditLogs() {
+    try {
+      const logs = await apiFetch<any[]>('/api/v1/admin/audit-logs?limit=40');
+      const tbody = document.getElementById('audit-tbody');
+      if (tbody) {
+        tbody.innerHTML = logs
+          .map(
+            (l) => `
+          <tr>
+            <td>${esc(new Date(l.createdAt).toLocaleString())}</td>
+            <td>${esc(l.adminUser?.username || 'system')}</td>
+            <td><strong>${esc(l.action)}</strong></td>
+            <td>${esc(l.entityType)} ${l.entityId ? `(${esc(String(l.entityId).slice(0, 8))})` : ''}</td>
+            <td>${esc(l.ipAddress || '—')}</td>
+          </tr>
+        `
+          )
+          .join('');
+      }
+    } catch {}
+  }
+
+  async function loadAllData() {
+    await Promise.all([
+      loadOverview(),
+      loadBookings(),
+      loadYachts(),
+      loadAvailability(),
+      loadPricing(),
+      loadCustomers(),
+      loadAuditLogs()
+    ]);
+  }
+
+  // Event bindings
+  document.getElementById('admin-refresh-btn')?.addEventListener('click', () => loadAllData());
+  document.getElementById('bk-filter-btn')?.addEventListener('click', () => loadBookings());
+  document.getElementById('cu-search-btn')?.addEventListener('click', () => loadCustomers());
+  document.getElementById('yt-search')?.addEventListener('input', () => loadYachts());
+  document.getElementById('yt-show-archived')?.addEventListener('change', () => loadYachts());
+
+  document.getElementById('yt-open-create-btn')?.addEventListener('click', () => {
+    const form = document.getElementById('yt-form') as HTMLFormElement;
+    form.reset();
+    (document.getElementById('yt-edit-id') as HTMLInputElement).value = '';
+    document.getElementById('yt-form-title')!.textContent = 'Add New Yacht';
+    form.style.display = 'block';
+  });
+
+  document.getElementById('yt-cancel-btn')?.addEventListener('click', () => {
+    document.getElementById('yt-form')!.style.display = 'none';
+  });
+
+  document.getElementById('yt-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const editId = (document.getElementById('yt-edit-id') as HTMLInputElement).value;
+    const dayVal = (document.getElementById('yt-day-rate') as HTMLInputElement).value;
+    const overVal = (document.getElementById('yt-over-rate') as HTMLInputElement).value;
+    const payload = {
+      name: (document.getElementById('yt-name') as HTMLInputElement).value.trim(),
+      slug: (document.getElementById('yt-slug') as HTMLInputElement).value.trim().toLowerCase(),
+      categorySlugOrId: (document.getElementById('yt-category') as HTMLSelectElement).value,
+      baseBerths: Number((document.getElementById('yt-base-berths') as HTMLInputElement).value),
+      maxBerths: Number((document.getElementById('yt-max-berths') as HTMLInputElement).value),
+      dayHireEst: dayVal ? Number(dayVal) : null,
+      overnightHireEst: overVal ? Number(overVal) : null,
+      isFeatured: (document.getElementById('yt-featured') as HTMLInputElement).checked,
+      isVisible: (document.getElementById('yt-visible') as HTMLInputElement).checked,
+      description: (document.getElementById('yt-desc') as HTMLTextAreaElement).value.trim()
+    };
+
+    try {
+      if (editId) {
+        await apiFetch(`/api/v1/admin/yachts/${editId}`, {
+          method: 'PATCH',
+          csrf: true,
+          body: JSON.stringify(payload)
+        });
+        flash('Yacht updated successfully.');
+      } else {
+        await apiFetch('/api/v1/admin/yachts', {
+          method: 'POST',
+          csrf: true,
+          body: JSON.stringify(payload)
+        });
+        flash('New yacht added to fleet.');
+      }
+      document.getElementById('yt-form')!.style.display = 'none';
+      await Promise.all([loadYachts(), loadOverview()]);
+    } catch (err: any) {
+      flash(err?.message || 'Failed to save yacht.', 'err');
+    }
+  });
+
+  document.getElementById('yt-upload-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fileInput = document.getElementById('up-file') as HTMLInputElement;
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('yachtId', (document.getElementById('up-yacht-id') as HTMLSelectElement).value);
+    fd.append('caption', (document.getElementById('up-caption') as HTMLInputElement).value);
+    fd.append('file', file);
+
+    try {
+      await apiFetch('/api/v1/admin/uploads', { method: 'POST', csrf: true, body: fd });
+      flash('Photograph verified, optimized to WebP, and attached to yacht gallery.');
+      (e.target as HTMLFormElement).reset();
+      await loadYachts();
+    } catch (err: any) {
+      flash(err?.message || 'Image upload failed.', 'err');
+    }
+  });
+
+  document.getElementById('av-create-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const entryType = (document.getElementById('av-entry-type') as HTMLSelectElement).value;
+    const reason = (document.getElementById('av-reason') as HTMLInputElement).value.trim();
+    try {
+      await apiFetch('/api/v1/admin/availability', {
+        method: 'POST',
+        csrf: true,
+        body: JSON.stringify({
+          entryType,
+          yachtId: (document.getElementById('av-yacht-id') as HTMLSelectElement).value,
+          startDate: (document.getElementById('av-start') as HTMLInputElement).value,
+          endDate: (document.getElementById('av-end') as HTMLInputElement).value,
+          title: reason,
+          reason
+        })
+      });
+      flash('Availability / maintenance entry saved.');
+      await loadAvailability();
+    } catch (err: any) {
+      flash(err?.message || 'Could not save calendar block.', 'err');
+    }
+  });
+
+  document.getElementById('pr-create-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const ruleType = (document.getElementById('pr-type') as HTMLSelectElement).value;
+    const startVal = (document.getElementById('pr-start') as HTMLInputElement).value;
+    const endVal = (document.getElementById('pr-end') as HTMLInputElement).value;
+    const minDaysVal = (document.getElementById('pr-mindays') as HTMLInputElement).value;
+
+    try {
+      await apiFetch('/api/v1/admin/pricing', {
+        method: 'POST',
+        csrf: true,
+        body: JSON.stringify({
+          name: (document.getElementById('pr-name') as HTMLInputElement).value.trim(),
+          ruleType,
+          percentageDelta: Number((document.getElementById('pr-pct') as HTMLInputElement).value),
+          daysOfWeek: ruleType === 'WEEKEND' ? [5, 6] : [],
+          startDate: startVal || null,
+          endDate: endVal || null,
+          minDays: minDaysVal ? Number(minDaysVal) : null,
+          isActive: true
+        })
+      });
+      flash('Pricing rule created.');
+      (e.target as HTMLFormElement).reset();
+      await loadPricing();
+    } catch (err: any) {
+      flash(err?.message || 'Pricing rule creation failed.', 'err');
+    }
+  });
+
+  document.getElementById('adm-user-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch('/api/v1/admin/users', {
+        method: 'POST',
+        csrf: true,
+        body: JSON.stringify({
+          fullName: (document.getElementById('au-name') as HTMLInputElement).value.trim(),
+          username: (document.getElementById('au-username') as HTMLInputElement).value.trim(),
+          email: (document.getElementById('au-email') as HTMLInputElement).value.trim(),
+          role: (document.getElementById('au-role') as HTMLSelectElement).value,
+          password: (document.getElementById('au-pass') as HTMLInputElement).value
+        })
+      });
+      flash('New administrator account created.');
+      (e.target as HTMLFormElement).reset();
+      await loadAuditLogs();
+    } catch (err: any) {
+      flash(err?.message || 'Could not create administrator account.', 'err');
+    }
+  });
+
+  // Bootstrap Admin Console Auth Check (Strictly blocks unauthenticated users and CLIENT accounts)
+  async function initAdminConsole() {
+    try {
+      const me = await apiFetch<{ accountType: string; admin?: any; user?: any; csrfToken: string }>('/api/v1/auth/me');
+      if (me?.accountType === 'CLIENT' || !me?.admin) {
+        window.location.href = me?.accountType === 'CLIENT' ? '/' : '/login/';
+        return;
+      }
+      setStoredCsrfToken(me.csrfToken);
+      const perms: string[] = Array.isArray(me.admin.permissions) ? me.admin.permissions : [];
+      canIssueRefunds = me.admin.role === 'SUPER_ADMIN' || perms.includes('payments:refund');
+      if (idLine) {
+        idLine.textContent = `Signed in as ${me.admin.fullName} (${me.admin.email}) • Role: ${me.admin.role}`;
+      }
+      if (loadingBox) loadingBox.style.display = 'none';
+      if (rootBox) rootBox.style.display = 'block';
+      await loadAllData();
+    } catch {
+      window.location.href = '/login/';
+    }
+  }
+
+  initAdminConsole();
+</script>

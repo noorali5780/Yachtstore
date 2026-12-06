@@ -1,0 +1,291 @@
+---
+// TripFinder.astro
+---
+
+<div class="trip-finder-card" id="home-trip-finder">
+  <div class="finder-header">
+    <span class="finder-badge">South Florida Charter Planner</span>
+    <h3 class="finder-title">Plan Your Yacht Outing</h3>
+    <p class="finder-sub">Select your planning area and dates. Minimum charter duration is 3 calendar days.</p>
+  </div>
+
+  <form class="finder-form" id="finder-form" action="/fleet/" method="GET">
+    <div class="finder-grid">
+      <!-- Destination -->
+      <div class="finder-field">
+        <label for="finder-destination" class="finder-label">Planning Area</label>
+        <select id="finder-destination" name="dest" class="finder-select" required>
+          <option value="Miami, FL">Miami • Biscayne Bay</option>
+          <option value="Fort Lauderdale, FL">Fort Lauderdale • Las Olas</option>
+          <option value="West Palm Beach, FL">West Palm Beach • Clematis St</option>
+        </select>
+      </div>
+
+      <!-- Start Date -->
+      <div class="finder-field">
+        <label for="finder-start-date" class="finder-label">Start Date</label>
+        <input type="date" id="finder-start-date" name="start" class="finder-input" required />
+      </div>
+
+      <!-- End Date -->
+      <div class="finder-field">
+        <label for="finder-end-date" class="finder-label">End Date</label>
+        <input type="date" id="finder-end-date" name="end" class="finder-input" required />
+      </div>
+
+      <!-- Adults -->
+      <div class="finder-field">
+        <label for="finder-adults" class="finder-label">Adults</label>
+        <input type="number" id="finder-adults" name="adults" min="1" max="20" value="4" class="finder-input" required />
+      </div>
+
+      <!-- Children -->
+      <div class="finder-field">
+        <label for="finder-children" class="finder-label">Children</label>
+        <input type="number" id="finder-children" name="children" min="0" max="10" value="0" class="finder-input" />
+      </div>
+
+      <!-- Charter Style -->
+      <div class="finder-field">
+        <label for="finder-style" class="finder-label">Charter Style</label>
+        <select id="finder-style" name="style" class="finder-select">
+          <option value="day">Day Hire (8 hrs/day, nights ashore)</option>
+          <option value="overnight">Overnight Continuous Hire</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Duration & feedback row -->
+    <div class="finder-feedback" id="finder-feedback" style="display: none;"></div>
+
+    <div class="finder-footer">
+      <div class="finder-notice">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>Children count toward party size. Day groups above 6 go to quote.</span>
+      </div>
+      <button type="submit" class="btn btn-gold finder-btn" id="finder-submit-btn">
+        Find Available Vessels
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
+    </div>
+  </form>
+</div>
+
+<style>
+  .trip-finder-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 2rem;
+    position: relative;
+    z-index: 10;
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .finder-header {
+    margin-bottom: 1.5rem;
+  }
+
+  .finder-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--color-gold);
+    margin-bottom: 0.5rem;
+  }
+
+  .finder-title {
+    font-size: 1.5rem;
+    color: var(--color-heading);
+    margin-bottom: 0.25rem;
+  }
+
+  .finder-sub {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+  }
+
+  .finder-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .finder-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .finder-grid {
+      grid-template-columns: 2fr 1.5fr 1.5fr 1fr 1fr 2fr;
+    }
+  }
+
+  .finder-field {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .finder-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.75px;
+    color: var(--color-heading);
+    margin-bottom: 0.35rem;
+  }
+
+  .finder-input,
+  .finder-select {
+    padding: 0.65rem 0.85rem;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--color-ink);
+    background-color: var(--color-input-bg);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color 0.25s ease;
+  }
+
+  .finder-input:focus,
+  .finder-select:focus {
+    outline: none;
+    border-color: var(--color-gold);
+    box-shadow: 0 0 0 3px rgba(187, 154, 96, 0.2);
+  }
+
+  .finder-feedback {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    margin-bottom: 1.25rem;
+  }
+  .finder-feedback.error {
+    background-color: var(--color-error-bg);
+    color: var(--color-error);
+    border: 1px solid rgba(155, 44, 44, 0.2);
+  }
+  .finder-feedback.success {
+    background-color: var(--color-gold-light);
+    color: var(--color-heading);
+    border: 1px solid var(--color-border);
+  }
+
+  .finder-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+    justify-content: space-between;
+    border-top: 1px solid var(--color-border-subtle);
+    padding-top: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .finder-footer {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+
+  .finder-notice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+  .finder-notice svg {
+    color: var(--color-gold);
+    flex-shrink: 0;
+  }
+
+  .finder-btn {
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  import { getSouthFloridaToday, calculateCalendarDays } from '../scripts/cart';
+
+  const startInput = document.getElementById('finder-start-date') as HTMLInputElement | null;
+  const endInput = document.getElementById('finder-end-date') as HTMLInputElement | null;
+  const form = document.getElementById('finder-form') as HTMLFormElement | null;
+  const feedback = document.getElementById('finder-feedback') as HTMLDivElement | null;
+  const submitBtn = document.getElementById('finder-submit-btn') as HTMLButtonElement | null;
+
+  if (startInput && endInput) {
+    const today = getSouthFloridaToday();
+    startInput.min = today;
+    
+    // Set default dates: 1 week from today, for 3 days
+    const [tY, tM, tD] = today.split('-').map(Number);
+    const d1 = new Date(Date.UTC(tY, tM - 1, tD + 7));
+    const d2 = new Date(Date.UTC(tY, tM - 1, tD + 10)); // exactly 3 days
+    
+    startInput.value = d1.toISOString().split('T')[0];
+    endInput.value = d2.toISOString().split('T')[0];
+    endInput.min = startInput.value;
+
+    function checkDuration() {
+      if (!startInput || !endInput || !feedback) return;
+      const sVal = startInput.value;
+      const eVal = endInput.value;
+      if (!sVal || !eVal) {
+        feedback.style.display = 'none';
+        return;
+      }
+      
+      endInput.min = sVal;
+      const days = calculateCalendarDays(sVal, eVal);
+      
+      if (days <= 0) {
+        feedback.style.display = 'block';
+        feedback.className = 'finder-feedback error';
+        feedback.textContent = 'End date must be strictly after start date.';
+        if (submitBtn) submitBtn.disabled = true;
+      } else if (days < 3) {
+        feedback.style.display = 'block';
+        feedback.className = 'finder-feedback error';
+        feedback.textContent = `Selected duration is ${days} calendar day${days === 1 ? '' : 's'}. Minimum charter duration is 3 days.`;
+        if (submitBtn) submitBtn.disabled = true;
+      } else {
+        feedback.style.display = 'block';
+        feedback.className = 'finder-feedback success';
+        feedback.textContent = `Selected trip length: ${days} calendar days. All vessels will calculate estimates on this duration.`;
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }
+
+    startInput.addEventListener('change', checkDuration);
+    endInput.addEventListener('change', checkDuration);
+    checkDuration();
+  }
+
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      if (startInput && endInput && feedback) {
+        const days = calculateCalendarDays(startInput.value, endInput.value);
+        if (days < 3) {
+          e.preventDefault();
+          feedback.style.display = 'block';
+          feedback.className = 'finder-feedback error';
+          feedback.textContent = 'Charter bookings require a minimum duration of 3 calendar days.';
+        }
+      }
+    });
+  }
+</script>

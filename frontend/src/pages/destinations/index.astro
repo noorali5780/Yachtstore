@@ -1,0 +1,337 @@
+---
+// destinations/index.astro
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout 
+  title="Destinations • Miami, Fort Lauderdale & West Palm Beach | Beast YATCH"
+  description="Explore South Florida charter planning areas: Biscayne Bay in Miami, New River in Fort Lauderdale, and the Clematis waterfront in West Palm Beach. 3-day curated itineraries."
+>
+  <div class="dest-hero">
+    <div class="container">
+      <span class="eyebrow" style="color: #D4B67E;">South Florida Planning Areas</span>
+      <h1 class="dest-page-title">Charter Destinations & Curated Itineraries</h1>
+      <p class="dest-page-lead">
+        Choose your planning area to anchor your South Florida yacht journey. These curated three-day itineraries represent our favorite coastal routes; exact marinas, routes, and vessel availability require operator confirmation.
+      </p>
+    </div>
+  </div>
+
+  <div class="container section">
+    <!-- Miami Section -->
+    <article class="destination-detail-card" id="miami">
+      <div class="dest-grid">
+        <div class="dest-visual">
+          <img 
+            src="/images/dest-miami.webp" 
+            alt="Biscayne Bay and Coconut Grove Miami" 
+            width="800" 
+            height="500" 
+            class="dest-feature-img" 
+            onerror="this.onerror=null; this.src='/images/dest-miami.jpg';"
+          />
+          <div class="dest-waterfront-badge">
+            <strong>Waterfront Focus:</strong> Biscayne Bay & Dinner Key / Coconut Grove
+          </div>
+        </div>
+        <div class="dest-content">
+          <span class="eyebrow">Celebrations & Island Anchorages</span>
+          <h2 class="dest-city-title">Miami, Florida</h2>
+          <p class="dest-summary">
+            Renowned for vibrant waterfront dining, sunset anchorages across Biscayne Bay, and luxurious celebrations. Depart from historic Coconut Grove near Dinner Key Marina for calm bay waters and spectacular skyline panoramas.
+          </p>
+
+          <div class="curated-itinerary">
+            <h4 class="itinerary-title">Curated 3-Day Miami Itinerary</h4>
+            <div class="itinerary-timeline">
+              <div class="timeline-item">
+                <span class="timeline-day">Day 1</span>
+                <div class="timeline-text">
+                  <strong>Arrival & Coconut Grove:</strong> Welcome aboard near Dinner Key. Gentle sunset cruise past Vizcaya Museum & Gardens, anchoring for evening cocktails.
+                </div>
+              </div>
+              <div class="timeline-item">
+                <span class="timeline-day">Day 2</span>
+                <div class="timeline-text">
+                  <strong>Biscayne Bay & Sandbar:</strong> Morning run across the bay to Key Biscayne and Cape Florida Lighthouse. Afternoon swim and paddleboarding near Nixon Beach sandbar.
+                </div>
+              </div>
+              <div class="timeline-item">
+                <span class="timeline-day">Day 3</span>
+                <div class="timeline-text">
+                  <strong>Waterfront Dining & Return:</strong> Leisurely morning cruise along the Miami River skyline with dockside brunch, returning ashore to Coconut Grove.
+                </div>
+              </div>
+            </div>
+            <p class="itinerary-notice">Route and timing subject to captain and weather confirmation.</p>
+          </div>
+
+          <div class="dest-action-row">
+            <a href="/fleet/?dest=Miami,%20FL" class="btn btn-primary">Find Miami Charter Fleet &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Fort Lauderdale Section -->
+    <article class="destination-detail-card" id="fort-lauderdale">
+      <div class="dest-grid">
+        <div class="dest-visual">
+          <img 
+            src="/images/dest-lauderdale.webp" 
+            alt="New River and Las Olas Fort Lauderdale" 
+            width="800" 
+            height="500" 
+            class="dest-feature-img" 
+            onerror="this.onerror=null; this.src='/images/dest-lauderdale.jpg';"
+          />
+          <div class="dest-waterfront-badge">
+            <strong>Waterfront Focus:</strong> New River & Las Olas Waterfront
+          </div>
+        </div>
+        <div class="dest-content">
+          <span class="eyebrow">The Yachting Capital</span>
+          <h2 class="dest-city-title">Fort Lauderdale, Florida</h2>
+          <p class="dest-summary">
+            Known as the Venice of America, Fort Lauderdale offers over 300 miles of navigable inland waterways, the iconic Las Olas riverfront, and world-class yachting infrastructure. Perfect for private cruises and refined multi-day coastal escapes.
+          </p>
+
+          <div class="curated-itinerary">
+            <h4 class="itinerary-title">Curated 3-Day Fort Lauderdale Itinerary</h4>
+            <div class="itinerary-timeline">
+              <div class="timeline-item">
+                <span class="timeline-day">Day 1</span>
+                <div class="timeline-text">
+                  <strong>Las Olas & Riverwalk:</strong> Embark along the historic New River. Cruise through Millionaires' Row, taking in the iconic estate views and riverfront architecture.
+                </div>
+              </div>
+              <div class="timeline-item">
+                <span class="timeline-day">Day 2</span>
+                <div class="timeline-text">
+                  <strong>Ocean Passage & Coastal Anchorage:</strong> Cruise out through Port Everglades into open Atlantic waters. Anchor in calm coastal waters for sunbathing and water toys.
+                </div>
+              </div>
+              <div class="timeline-item">
+                <span class="timeline-day">Day 3</span>
+                <div class="timeline-text">
+                  <strong>Intracoastal Relaxation:</strong> Cruise north past Hugh Taylor Birch State Park. Enjoy an onboard chef-prepared lunch before docking ashore.
+                </div>
+              </div>
+            </div>
+            <p class="itinerary-notice">Route and bridge schedules subject to captain verification.</p>
+          </div>
+
+          <div class="dest-action-row">
+            <a href="/fleet/?dest=Fort%20Lauderdale,%20FL" class="btn btn-primary">Find Fort Lauderdale Fleet &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- West Palm Beach Section -->
+    <article class="destination-detail-card" id="west-palm-beach">
+      <div class="dest-grid">
+        <div class="dest-visual">
+          <img 
+            src="/images/dest-palmbeach.webp" 
+            alt="Clematis Street Waterfront West Palm Beach" 
+            width="800" 
+            height="500" 
+            class="dest-feature-img" 
+            onerror="this.onerror=null; this.src='/images/dest-palmbeach.jpg';"
+          />
+          <div class="dest-waterfront-badge">
+            <strong>Waterfront Focus:</strong> Downtown Clematis Street Waterfront
+          </div>
+        </div>
+        <div class="dest-content">
+          <span class="eyebrow">Relaxed Family Getaways</span>
+          <h2 class="dest-city-title">West Palm Beach, Florida</h2>
+          <p class="dest-summary">
+            Sheltered Intracoastal waters, vibrant dining along Clematis Street, and proximity to Peanut Island make West Palm Beach the premier choice for family getaways and relaxed luxury experiences.
+          </p>
+
+          <div class="curated-itinerary">
+            <h4 class="itinerary-title">Curated 3-Day West Palm Beach Itinerary</h4>
+            <div class="itinerary-timeline">
+              <div class="timeline-item">
+                <span class="timeline-day">Day 1</span>
+                <div class="timeline-text">
+                  <strong>Clematis Street Waterfront Arrival:</strong> Board at the downtown town docks. Gentle cruise through Lake Worth lagoon with views of historic Palm Beach estates.
+                </div>
+              </div>
+              <div class="timeline-item">
+                <span class="timeline-day">Day 2</span>
+                <div class="timeline-text">
+                  <strong>Peanut Island & Snorkeling:</strong> Full day exploring Peanut Island's crystal-clear sandbar. Family snorkeling, paddleboarding, and a shaded deck barbecue.
+                </div>
+              </div>
+              <div class="timeline-item">
+                <span class="timeline-day">Day 3</span>
+                <div class="timeline-text">
+                  <strong>Jupiter Sound & Farewell:</strong> Scenic morning cruise north toward Jupiter Inlet, taking in mangrove estuaries and wildlife before returning to the dock.
+                </div>
+              </div>
+            </div>
+            <p class="itinerary-notice">Anchorages and activities subject to weather and preferences.</p>
+          </div>
+
+          <div class="dest-action-row">
+            <a href="/fleet/?dest=West%20Palm%20Beach,%20FL" class="btn btn-primary">Find West Palm Beach Fleet &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+</Layout>
+
+<style>
+  .dest-hero {
+    background-color: var(--color-navy);
+    background-image: var(--color-hero-gradient);
+    color: var(--color-text-light);
+    padding: 4rem 0 3.5rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .dest-page-title {
+    color: var(--color-text-light);
+    margin-bottom: 0.75rem;
+  }
+
+  .dest-page-lead {
+    font-size: 1.15rem;
+    color: rgba(250, 248, 242, 0.88);
+    max-width: 900px;
+    line-height: 1.6;
+  }
+
+  .destination-detail-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    margin-bottom: 3.5rem;
+  }
+
+  .dest-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  @media (min-width: 992px) {
+    .dest-grid {
+      grid-template-columns: 1fr 1.2fr;
+    }
+  }
+
+  .dest-visual {
+    background-color: var(--color-navy-surface);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dest-feature-img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    flex: 1;
+    object-fit: cover;
+  }
+
+  .dest-waterfront-badge {
+    padding: 1rem 1.5rem;
+    background: rgba(16, 36, 59, 0.95);
+    color: var(--color-gold);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .dest-waterfront-badge strong {
+    color: #FFFFFF;
+  }
+
+  .dest-content {
+    padding: 2.5rem;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dest-city-title {
+    font-size: 2rem;
+    color: var(--color-heading);
+    margin-bottom: 1rem;
+  }
+
+  .dest-summary {
+    font-size: 1rem;
+    color: var(--color-text-muted);
+    line-height: 1.6;
+    margin-bottom: 2rem;
+  }
+  :global(html[data-theme="dark"]) .dest-summary {
+    color: var(--color-ink);
+  }
+
+  .curated-itinerary {
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  :global(html[data-theme="dark"]) .curated-itinerary {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-border);
+  }
+
+  .itinerary-title {
+    font-size: 1.05rem;
+    color: var(--color-heading);
+    margin-bottom: 1rem;
+    font-family: var(--font-sans);
+    font-weight: 700;
+  }
+
+  .itinerary-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .timeline-item {
+    display: flex;
+    gap: 1rem;
+    align-items: baseline;
+  }
+
+  .timeline-day {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--color-gold);
+    background: rgba(187, 154, 96, 0.15);
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+  }
+
+  .timeline-text {
+    font-size: 0.9rem;
+    color: var(--color-ink);
+    line-height: 1.5;
+  }
+  .timeline-text strong {
+    color: var(--color-heading);
+  }
+
+  .itinerary-notice {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    margin-top: 1rem;
+    font-style: italic;
+  }
+
+  .dest-action-row {
+    margin-top: auto;
+  }
+</style>

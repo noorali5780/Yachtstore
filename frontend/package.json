@@ -1,0 +1,17 @@
+{
+  "name": "yatchbeast-frontend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@stripe/stripe-js": "^10.4.0",
+    "astro": "^6.4.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

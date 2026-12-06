@@ -1,0 +1,87 @@
+services:
+  web:
+    image: nginx:alpine
+    container_name: yatchbeast-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - proxy-frontend
+      - yatchbeast-internal
+      - db-network
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /srv/app-data/yatchbeast/html:/usr/share/nginx/html:ro
+      - /srv/app-data/yatchbeast/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.25"
+        reservations:
+          memory: 16M
+
+  api:
+    build:
+      context: /srv/app-data/yatchbeast/backend
+      dockerfile: Dockerfile
+    image: yatchbeast-api:1.0.0
+    container_name: yatchbeast-api
+    hostname: yatchbeast-api
+    restart: unless-stopped
+    stop_grace_period: 20s
+    env_file:
+      - /opt/applications/yatchbeast/.env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: 0.0.0.0
+      APP_ORIGIN: https://yatchbeast.store
+      CORS_ORIGINS: https://yatchbeast.store,https://www.yatchbeast.store
+      TRUST_PROXY: "true"
+      COOKIE_SECURE: "true"
+      UPLOAD_DIR: /app/uploads
+      PUBLIC_UPLOAD_BASE_URL: /uploads
+    networks:
+      - yatchbeast-internal
+      - db-network
+      - yatchbeast-egress
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /srv/app-data/yatchbeast/uploads:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/v1/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.50"
+        reservations:
+          memory: 96M
+
+networks:
+  proxy-frontend:
+    external: true
+  yatchbeast-internal:
+    external: true
+  db-network:
+    external: true
+  yatchbeast-egress:
+    driver: bridge

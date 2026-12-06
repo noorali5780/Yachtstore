@@ -1,0 +1,631 @@
+---
+// index.astro
+import Layout from '../layouts/Layout.astro';
+import TripFinder from '../components/TripFinder.astro';
+import FleetCard from '../components/FleetCard.astro';
+import vesselsData from '../data/vessels.json';
+
+// Curate 6 diverse vessels for the home showcase
+const featuredSlugs = [
+  'azimut-s7',
+  'sunseeker-manhattan-68',
+  'princess-y72',
+  'lagoon-60',
+  'axopar-29-sun-top',
+  'beneteau-grand-trawler-63'
+];
+
+const featuredVessels = vesselsData.filter(v => featuredSlugs.includes(v.slug));
+---
+
+<Layout title="Beast YATCH • South Florida Luxury Yacht Charters">
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-bg-container">
+      <img 
+        src="/images/hero-miami.webp" 
+        alt="Beast YATCH Biscayne Bay Miami Yacht Charter" 
+        width="1600" 
+        height="900" 
+        class="hero-img" 
+        onerror="this.onerror=null; this.src='/images/hero-miami.jpg';"
+      />
+      <div class="hero-overlay"></div>
+    </div>
+
+    <div class="container hero-content">
+      <div class="hero-copy">
+        <span class="eyebrow" style="color: #D4B67E;">Bespoke South Florida Charters</span>
+        <h1 class="hero-title">Your South Florida yacht escape</h1>
+        <p class="hero-lead">
+          Explore Biscayne Bay, cruise the New River in Las Olas, or unwind on the Clematis waterfront. Discover 50 luxury yacht models with transparent planning estimates and a 3-day minimum charter standard.
+        </p>
+        <div class="hero-cta-row">
+          <a href="/fleet/" class="btn btn-gold">Explore the fleet</a>
+          <a href="/destinations/" class="btn btn-outline-gold">View planning areas</a>
+        </div>
+      </div>
+
+      <!-- Integrated Trip Finder -->
+      <div class="hero-finder-wrapper">
+        <TripFinder />
+      </div>
+    </div>
+  </section>
+
+  <!-- Destinations Section -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="eyebrow">South Florida Planning Areas</span>
+        <h2>Three Iconic Waterfronts</h2>
+        <p class="subtitle">
+          Select your planning area to set your charter preference. Live marina docks, routes, and vessel assignments are confirmed by the operator.
+        </p>
+      </div>
+
+      <div class="destinations-grid">
+        <!-- Miami -->
+        <article class="dest-card">
+          <div class="dest-img-wrap">
+            <img 
+              src="/images/dest-miami.webp" 
+              alt="Miami Biscayne Bay and Coconut Grove Waterfront" 
+              width="800" 
+              height="500" 
+              loading="lazy" 
+              class="dest-img" 
+              onerror="this.onerror=null; this.src='/images/dest-miami.jpg';"
+            />
+            <span class="dest-badge">Celebrations & Parties</span>
+          </div>
+          <div class="dest-body">
+            <h3 class="dest-title">Miami, Florida</h3>
+            <p class="dest-waterfront">Biscayne Bay & Dinner Key / Coconut Grove</p>
+            <p class="dest-desc">
+              Tailored for luxury vacations, milestone birthdays, and holiday celebrations with sunset anchorages and vibrant waterfront dining.
+            </p>
+            <div class="dest-footer">
+              <a href="/destinations/#miami" class="btn btn-secondary btn-sm">Explore Miami Itinerary</a>
+              <a href="/fleet/?dest=Miami,%20FL" class="btn btn-primary btn-sm">Find Miami Yachts</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Fort Lauderdale -->
+        <article class="dest-card">
+          <div class="dest-img-wrap">
+            <img 
+              src="/images/dest-lauderdale.webp" 
+              alt="Fort Lauderdale New River and Las Olas Waterfront" 
+              width="800" 
+              height="500" 
+              loading="lazy" 
+              class="dest-img" 
+              onerror="this.onerror=null; this.src='/images/dest-lauderdale.jpg';"
+            />
+            <span class="dest-badge">Private Luxury Cruises</span>
+          </div>
+          <div class="dest-body">
+            <h3 class="dest-title">Fort Lauderdale, Florida</h3>
+            <p class="dest-waterfront">New River & Las Olas Waterfront</p>
+            <p class="dest-desc">
+              The yachting capital of the Americas. Ideal for private cruises, secluded Intracoastal navigation, and high-end escapes.
+            </p>
+            <div class="dest-footer">
+              <a href="/destinations/#fort-lauderdale" class="btn btn-secondary btn-sm">Explore Fort Lauderdale</a>
+              <a href="/fleet/?dest=Fort%20Lauderdale,%20FL" class="btn btn-primary btn-sm">Find Lauderdale Yachts</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- West Palm Beach -->
+        <article class="dest-card">
+          <div class="dest-img-wrap">
+            <img 
+              src="/images/dest-palmbeach.webp" 
+              alt="West Palm Beach Clematis Waterfront and Intracoastal" 
+              width="800" 
+              height="500" 
+              loading="lazy" 
+              class="dest-img" 
+              onerror="this.onerror=null; this.src='/images/dest-palmbeach.jpg';"
+            />
+            <span class="dest-badge">Family Getaways</span>
+          </div>
+          <div class="dest-body">
+            <h3 class="dest-title">West Palm Beach, Florida</h3>
+            <p class="dest-waterfront">Downtown Clematis Street Waterfront</p>
+            <p class="dest-desc">
+              Tranquil Intracoastal waters, Lake Worth sandbars, and family-friendly shoreside dining near Clematis Street.
+            </p>
+            <div class="dest-footer">
+              <a href="/destinations/#west-palm-beach" class="btn btn-secondary btn-sm">Explore West Palm Beach</a>
+              <a href="/fleet/?dest=West%20Palm%20Beach,%20FL" class="btn btn-primary btn-sm">Find Palm Beach Yachts</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Curated Fleet Showcase -->
+  <section class="section section-dark">
+    <div class="container">
+      <div class="section-header">
+        <span class="eyebrow" style="color: #D4B67E;">Featured Luxury Fleet</span>
+        <h2>Explore the Beast YATCH Fleet</h2>
+        <p class="subtitle">
+          Discover 50 premier yacht models across motor yachts, catamarans, superyachts, and cruisers. Scroll through 3 high-resolution photos on each yacht.
+        </p>
+      </div>
+
+      <div class="fleet-grid">
+        {featuredVessels.map(v => (
+          <FleetCard vessel={v} />
+        ))}
+      </div>
+
+      <div class="fleet-cta-center">
+        <a href="/fleet/" class="btn btn-gold">
+          View All 50 Vessels in Fleet
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Experiences Grid -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="eyebrow">Charter Occasions</span>
+        <h2>Curated Experiences</h2>
+        <p class="subtitle">
+          Whether celebrating a milestone or taking the family on a relaxing multi-day cruise, each experience is tailored to your party.
+        </p>
+      </div>
+
+      <div class="experiences-grid">
+        <div class="exp-card">
+          <img 
+            src="/images/exp-celebrations.webp" 
+            alt="Milestone yacht celebrations in Miami Biscayne Bay" 
+            width="600" 
+            height="400" 
+            loading="lazy" 
+            class="exp-img" 
+            onerror="this.onerror=null; this.src='/images/exp-celebrations.jpg';"
+          />
+          <div class="exp-body">
+            <h3>Birthdays & Celebrations</h3>
+            <p>Gather your closest friends on Biscayne Bay for sunset cocktails, personalized catering, and unforgettable celebrations.</p>
+            <a href="/experiences/#celebrations" class="exp-link">Learn more &rarr;</a>
+          </div>
+        </div>
+
+        <div class="exp-card">
+          <img 
+            src="/images/exp-family.webp" 
+            alt="Family yacht getaways in West Palm Beach" 
+            width="600" 
+            height="400" 
+            loading="lazy" 
+            class="exp-img" 
+            onerror="this.onerror=null; this.src='/images/exp-family.jpg';"
+          />
+          <div class="exp-body">
+            <h3>Family Getaways</h3>
+            <p>Spacious catamarans and motor yachts with paddleboards, seabobs, and sheltered anchorages ideal for children and multi-generational trips.</p>
+            <a href="/experiences/#family" class="exp-link">Learn more &rarr;</a>
+          </div>
+        </div>
+
+        <div class="exp-card">
+          <img 
+            src="/images/exp-private.webp" 
+            alt="Private luxury cruises in Fort Lauderdale" 
+            width="600" 
+            height="400" 
+            loading="lazy" 
+            class="exp-img" 
+            onerror="this.onerror=null; this.src='/images/exp-private.jpg';"
+          />
+          <div class="exp-body">
+            <h3>Private Luxury Cruises</h3>
+            <p>Discreet, dedicated crews navigating secluded barrier islands and coastal waterways in Fort Lauderdale and the Palm Beaches.</p>
+            <a href="/experiences/#private" class="exp-link">Learn more &rarr;</a>
+          </div>
+        </div>
+
+        <div class="exp-card">
+          <img 
+            src="/images/exp-holidays.webp" 
+            alt="Holiday yacht charters in South Florida" 
+            width="600" 
+            height="400" 
+            loading="lazy" 
+            class="exp-img" 
+            onerror="this.onerror=null; this.src='/images/exp-holidays.jpg';"
+          />
+          <div class="exp-body">
+            <h3>Holiday Charters</h3>
+            <p>Thanksgiving, Christmas, and New Year’s on the water. Early planning recommended; subject to operator quote and seasonal terms.</p>
+            <a href="/experiences/#holidays" class="exp-link">Learn more &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Company Heritage & About Banner -->
+  <section class="section about-banner-section">
+    <div class="container">
+      <div class="about-summary-card">
+        <div class="about-summary-content">
+          <span class="eyebrow" style="color: #D4B67E;">ESTABLISHED 2002 &bull; FORT LAUDERDALE, FL</span>
+          <h2 class="about-summary-title">Two Decades of South Florida Nautical Distinction</h2>
+          <p class="about-summary-text">
+            Founded in Florida in 2002 and led by CEO Megan Foley Morris, Beast YATCH offers 50 luxury yacht models chartered across Biscayne Bay, the New River, and Lake Worth Lagoon. We anchor every journey with transparent pricing and our gold standard 3-day charter commitment.
+          </p>
+          <div class="about-summary-badges">
+            <span class="about-pill">5420 Lagoon Dr, Fort Lauderdale, FL 33312</span>
+            <span class="about-pill">50 Luxury Models</span>
+            <span class="about-pill">Florida Marine Team</span>
+          </div>
+          <div class="about-summary-actions">
+            <a href="/about/" class="btn btn-gold">Meet Our Team & Learn More &rarr;</a>
+            <a href="/fleet/" class="btn btn-outline" style="color: var(--color-text-light); border-color: rgba(255, 255, 255, 0.4);">Explore All 50 Yachts</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .hero-section {
+    position: relative;
+    padding: 4rem 0 5rem 0;
+    overflow: hidden;
+    background-color: var(--color-hero-bg);
+    color: var(--color-text-light);
+  }
+
+  .hero-bg-container {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0.88;
+    animation: heroBgZoom 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10, 14, 21, 0.56) 0%, rgba(12, 16, 24, 0.78) 100%);
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 3.5rem;
+  }
+
+  .hero-copy {
+    max-width: 860px;
+    animation: heroTextIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .hero-title {
+    color: var(--color-text-light);
+    margin-bottom: 1.25rem;
+  }
+
+  .hero-lead {
+    font-size: 1.15rem;
+    color: rgba(250, 248, 242, 0.85);
+    line-height: 1.6;
+    margin-bottom: 2rem;
+  }
+
+  .hero-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .hero-finder-wrapper {
+    max-width: 100%;
+  }
+
+  .destinations-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  @media (min-width: 768px) {
+    .destinations-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .dest-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  .dest-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-gold);
+  }
+
+  .dest-img-wrap {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background-color: var(--color-navy-surface);
+  }
+
+  .dest-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .dest-card:hover .dest-img {
+    transform: scale(1.03);
+  }
+
+  .dest-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background-color: rgba(16, 36, 59, 0.85);
+    color: var(--color-gold);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.75px;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+  }
+
+  .dest-body {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .dest-title {
+    font-size: 1.35rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .dest-waterfront {
+    font-size: 0.85rem;
+    color: var(--color-gold);
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+  }
+
+  .dest-desc {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    line-height: 1.5;
+    margin-bottom: 1.5rem;
+    flex: 1;
+  }
+
+  .dest-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .fleet-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    margin-bottom: 3.5rem;
+  }
+
+  @media (min-width: 600px) {
+    .fleet-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+    }
+  }
+
+  @media (min-width: 960px) {
+    .fleet-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+    }
+  }
+
+  .fleet-cta-center {
+    text-align: center;
+  }
+
+  .experiences-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 600px) {
+    .experiences-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .experiences-grid {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.75rem;
+    }
+  }
+
+  .exp-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .exp-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-gold);
+  }
+
+  .exp-img {
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    background-color: var(--color-navy-surface);
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .exp-card:hover .exp-img {
+    transform: scale(1.03);
+  }
+
+  .exp-body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .exp-body h3 {
+    font-size: 1.15rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .exp-body p {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin-bottom: 1rem;
+    flex: 1;
+  }
+
+  .exp-link {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-gold);
+  }
+  .exp-link:hover {
+    color: var(--color-heading);
+  }
+
+  /* About Banner Section */
+  .about-banner-section {
+    padding-top: 1rem;
+    padding-bottom: 5rem;
+  }
+  .about-summary-card {
+    background: var(--color-hero-gradient);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 3rem 2.5rem;
+    color: var(--color-text-light);
+    box-shadow: var(--shadow-md);
+  }
+  .about-summary-content {
+    max-width: 820px;
+  }
+  .about-summary-title {
+    color: var(--color-text-light);
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+  .about-summary-text {
+    font-size: 1.05rem;
+    color: rgba(250, 248, 242, 0.88);
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+  .about-summary-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.75rem;
+  }
+  .about-pill {
+    background: rgba(212, 182, 126, 0.15);
+    color: #D4B67E;
+    border: 1px solid rgba(212, 182, 126, 0.4);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--radius-sm);
+  }
+  .about-summary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+</style>
+
+<script>
+  // Hydrate homepage featured fleet rates & images live from PostgreSQL API
+  (async function hydrateHomeFeatured() {
+    try {
+      const res = await fetch('/api/v1/yachts?pageSize=60');
+      if (!res.ok) return;
+      const list = (await res.json())?.data;
+      if (!Array.isArray(list)) return;
+      const bySlug = new Map(list.map((y: any) => [y.slug, y]));
+
+      document.querySelectorAll<HTMLElement>('.fleet-grid .fleet-card').forEach((card) => {
+        const slug = card.getAttribute('data-slug') || '';
+        const live: any = bySlug.get(slug);
+        if (!live) {
+          card.style.display = 'none';
+          return;
+        }
+        const priceVals = card.querySelectorAll('.standard-pricing .price-val');
+        if (priceVals[0]) {
+          priceVals[0].textContent = live.dayHireEst
+            ? `$${Number(live.dayHireEst).toLocaleString()} / day`
+            : 'Request a quote';
+        }
+        if (priceVals[1]) {
+          priceVals[1].textContent = live.overnightHireEst
+            ? `$${Number(live.overnightHireEst).toLocaleString()} / night`
+            : 'Day hire only';
+        }
+        if (Array.isArray(live.images) && live.images[0]?.url) {
+          const img = card.querySelector<HTMLImageElement>('.carousel-slide img');
+          if (img) img.src = live.images[0].url;
+        }
+      });
+    } catch {}
+  })();
+</script>

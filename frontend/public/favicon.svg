@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#10243B"/>
+  <!-- Yacht silhouette in Champagne Gold -->
+  <path d="M8 38 L48 38 L56 34 L46 44 L14 44 Z" fill="#BB9A60"/>
+  <path d="M24 30 L40 30 L45 36 L20 36 Z" fill="#FAF8F2"/>
+  <path d="M28 24 L36 24 L38 29 L26 29 Z" fill="#BB9A60"/>
+  <line x1="32" y1="18" x2="32" y2="24" stroke="#FAF8F2" stroke-width="1.5"/>
+  <path d="M12 47 C24 49 40 49 52 47" stroke="#BB9A60" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+</svg>

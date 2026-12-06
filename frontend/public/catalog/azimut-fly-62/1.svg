@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#10243B"/>
+      <stop offset="100%" stop-color="#152638"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#BB9A60" stroke-width="0.5" opacity="0.12"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect width="800" height="600" fill="url(#grid)"/>
+  
+  <!-- Outer border -->
+  <rect x="24" y="24" width="752" height="552" fill="none" stroke="#BB9A60" stroke-width="1" opacity="0.35"/>
+  <rect x="30" y="30" width="740" height="540" fill="none" stroke="#FAF8F2" stroke-width="0.5" opacity="0.15"/>
+  
+  <!-- Header elements -->
+  <text x="54" y="68" fill="#BB9A60" font-family="sans-serif" font-size="11" font-weight="600" letter-spacing="2">BEAST YATCH FLEET SPECIFICATION</text>
+  <text x="746" y="68" text-anchor="end" fill="#FAF8F2" font-family="sans-serif" font-size="10" opacity="0.6" letter-spacing="1">SAMPLE FLEET • VERIFICATION PENDING</text>
+  <line x1="54" y1="80" x2="746" y2="80" stroke="#BB9A60" stroke-width="0.75" opacity="0.3"/>
+  
+  <!-- Silhouette diagram -->
+  <g transform="translate(0, -20)">
+    <path d="M160 380 L640 380 L700 350 L600 440 L200 440 Z" fill="#BB9A60" opacity="0.7"/>
+    <path d="M280 320 L540 320 L590 380 L250 380 Z" fill="#FAF8F2" opacity="0.85"/>
+    <path d="M340 270 L480 270 L510 320 L320 320 Z" fill="#BB9A60" opacity="0.9"/>
+    <line x1="410" y1="220" x2="410" y2="270" stroke="#FAF8F2" stroke-width="4"/>
+  </g>
+  
+  <!-- Waterline -->
+  <path d="M80 435 C 200 440, 360 430, 500 438 C 620 445, 680 432, 720 435" stroke="#BB9A60" stroke-width="1.5" fill="none" opacity="0.4" stroke-dasharray="6,6"/>
+  
+  <!-- Model Title Block -->
+  <line x1="54" y1="470" x2="746" y2="470" stroke="#BB9A60" stroke-width="0.75" opacity="0.3"/>
+  
+  <text x="54" y="504" fill="#FAF8F2" font-family="serif" font-size="24" font-weight="600">Azimut Fly 62</text>
+  <text x="54" y="528" fill="#BB9A60" font-family="sans-serif" font-size="12" font-weight="500" letter-spacing="1">MOTOR YACHTS • 6 BASE / 6 MAX BERTHS</text>
+  
+  <!-- View metadata block -->
+  <text x="746" y="504" text-anchor="end" fill="#BB9A60" font-family="sans-serif" font-size="13" font-weight="600">Exterior Profile</text>
+  <text x="746" y="526" text-anchor="end" fill="#FAF8F2" font-family="sans-serif" font-size="11" opacity="0.7">View 01 // Starboard Elevation</text>
+  
+  <!-- Bottom rights notice -->
+  <text x="400" y="560" text-anchor="middle" fill="#FAF8F2" font-family="sans-serif" font-size="10" opacity="0.45">Manufacturer reference photo rights unverified • Neutral architectural diagram shown</text>
+</svg>

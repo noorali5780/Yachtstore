@@ -1,0 +1,845 @@
+---
+// src/pages/booking/confirmation/index.astro — Beast YATCH Verified Booking Confirmation & Receipt
+import Layout from '../../../layouts/Layout.astro';
+---
+
+<Layout
+  title="Booking Confirmation • Beast YATCH"
+  description="Official South Florida luxury yacht charter confirmation and verified payment receipt from Beast YATCH."
+>
+  <section class="confirm-hero">
+    <div class="container">
+      <span class="eyebrow" style="color: #D4B67E; margin-bottom: 0.35rem;">South Florida Luxury Charters</span>
+      <h1 class="confirm-hero-title" id="confirm-hero-title">Verifying Your Charter Reservation...</h1>
+      <p class="confirm-hero-sub" id="confirm-hero-sub">
+        Checking authoritative booking and payment status with Beast YATCH and Stripe.
+      </p>
+
+      <!-- Stage 5 Progress Stepper -->
+      <nav class="confirm-stepper" aria-label="Checkout Progress">
+        <ol class="stepper-list">
+          <li class="stepper-item is-complete"><span class="stepper-num">&#10003;</span><span class="stepper-label">Booking Details</span></li>
+          <li class="stepper-item is-complete"><span class="stepper-num">&#10003;</span><span class="stepper-label">Customer Info</span></li>
+          <li class="stepper-item is-complete"><span class="stepper-num">&#10003;</span><span class="stepper-label">Booking Review</span></li>
+          <li class="stepper-item is-complete"><span class="stepper-num">&#10003;</span><span class="stepper-label">Secure Payment</span></li>
+          <li class="stepper-item is-active" id="step5-indicator" aria-current="step"><span class="stepper-num">5</span><span class="stepper-label">Confirmation</span></li>
+        </ol>
+      </nav>
+    </div>
+  </section>
+
+  <div class="container confirm-main-wrap">
+    <!-- Loading State -->
+    <div id="confirm-loading-box" class="confirm-state-card">
+      <div class="spinner-ring" aria-hidden="true"></div>
+      <h2>Confirming Payment &amp; Vessel Lock</h2>
+      <p>Please hold for a moment while our server verifies your payment status directly with Stripe...</p>
+    </div>
+
+    <!-- Sign-In Required State (e.g. if session expired during external 3DS challenge) -->
+    <div id="confirm-auth-box" class="confirm-state-card" style="display: none;">
+      <h2>Sign In Required to View Confirmation</h2>
+      <p>For your privacy and security, booking confirmations and payment receipts are accessible only to the authenticated guest account.</p>
+      <div class="state-actions">
+        <a href="/login/" id="confirm-signin-btn" class="btn btn-gold">Sign In to View Confirmation &rarr;</a>
+      </div>
+    </div>
+
+    <!-- Error / Not Found State -->
+    <div id="confirm-error-box" class="confirm-state-card" style="display: none;">
+      <h2 id="confirm-error-title">Unable to Locate Booking Reference</h2>
+      <p id="confirm-error-msg">Please check your confirmation link or open your Member Account Dashboard to view your reservations.</p>
+      <div class="state-actions">
+        <a href="/account/" class="btn btn-gold">Open Booking Dashboard</a>
+        <a href="/cart/" class="btn btn-outline">Return to Trip Cart</a>
+      </div>
+    </div>
+
+    <!-- Verified Confirmation & Receipt Document -->
+    <div id="confirm-content-root" style="display: none;">
+      <!-- Status Banner (Confirmed vs Processing vs Failed/Refunded) -->
+      <div id="confirm-status-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+      <div class="confirm-grid">
+        <!-- Main Confirmation Details -->
+        <div class="confirm-primary-col">
+          <section class="confirm-card">
+            <div class="confirm-card-header">
+              <div>
+                <span class="ref-eyebrow">Official Booking Reference</span>
+                <div class="ref-code-display" id="conf-booking-refs">BY-FL-000000</div>
+              </div>
+              <div class="status-badges-group" id="conf-status-badges"></div>
+            </div>
+
+            <div id="conf-vessels-list" class="conf-vessels-list"></div>
+          </section>
+
+          <section class="confirm-card">
+            <h2 class="section-card-title">Lead Guest &amp; Reservation Record</h2>
+            <div class="guest-info-grid" id="conf-guest-grid"></div>
+          </section>
+
+          <section class="confirm-card">
+            <h2 class="section-card-title">Cancellation &amp; Maritime Weather Policy</h2>
+            <p id="conf-policy-text" class="policy-copy"></p>
+            <p class="policy-copy" style="margin-top: 0.65rem;">
+              Full charter governance terms are available anytime at <a href="/terms/">Beast YATCH Terms &amp; Conditions</a>.
+            </p>
+          </section>
+        </div>
+
+        <!-- Payment Summary, Actions & Concierge Support -->
+        <aside class="confirm-side-col">
+          <section class="confirm-card receipt-card">
+            <h2 class="section-card-title">Verified Payment Summary</h2>
+            <div id="conf-payment-summary"></div>
+
+            <div class="receipt-actions" id="conf-action-buttons">
+              <a href="/account/" class="btn btn-gold" style="width: 100%;">
+                Open My Booking Dashboard &rarr;
+              </a>
+              <button type="button" id="print-confirmation-btn" class="btn btn-outline" style="width: 100%;">
+                Print / Save Official Receipt
+              </button>
+            </div>
+          </section>
+
+          <section class="confirm-card support-card">
+            <h3 class="support-heading">Fort Lauderdale Charter Concierge</h3>
+            <p class="support-text">
+              Need dockside directions, provisioning adjustments, or itinerary assistance? Reference your booking code when contacting our operations desk:
+            </p>
+            <div class="support-details" id="conf-support-details"></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .confirm-hero {
+    background-color: var(--color-navy);
+    background-image: var(--color-hero-gradient);
+    color: var(--color-text-light);
+    padding: 2.25rem 0 1.85rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .confirm-hero-title {
+    color: var(--color-text-light);
+    font-size: clamp(1.75rem, 3.2vw, 2.45rem);
+    margin-bottom: 0.45rem;
+  }
+
+  .confirm-hero-sub {
+    color: rgba(250, 248, 242, 0.84);
+    font-size: 0.98rem;
+    max-width: 680px;
+    margin-bottom: 1.4rem;
+  }
+
+  .confirm-stepper {
+    border-top: 1px solid rgba(212, 182, 126, 0.2);
+    padding-top: 1.1rem;
+  }
+
+  .stepper-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .stepper-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: #D4B67E;
+    font-weight: 600;
+  }
+
+  .stepper-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid #D4B67E;
+    background: rgba(180, 147, 83, 0.22);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .stepper-item.is-active {
+    color: #FFFFFF;
+  }
+  .stepper-item.is-active .stepper-num {
+    background: var(--color-gold);
+    border-color: var(--color-gold);
+    color: #0C0E13;
+  }
+
+  @media (max-width: 720px) {
+    .stepper-label {
+      display: none;
+    }
+    .stepper-item.is-active .stepper-label {
+      display: inline;
+      font-size: 0.76rem;
+    }
+    .stepper-list {
+      display: flex;
+      justify-content: space-between;
+    }
+  }
+
+  .confirm-main-wrap {
+    padding-top: 2.25rem;
+    padding-bottom: 4rem;
+  }
+
+  .confirm-state-card {
+    max-width: 580px;
+    margin: 2rem auto;
+    padding: 3rem 1.75rem;
+    text-align: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .confirm-state-card h2 {
+    font-size: 1.45rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .confirm-state-card p {
+    color: var(--color-text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+  }
+
+  .spinner-ring {
+    width: 40px;
+    height: 40px;
+    margin: 0 auto 1rem auto;
+    border: 3px solid var(--color-border-subtle);
+    border-top-color: var(--color-gold);
+    border-radius: 50%;
+    animation: spinRing 0.85s linear infinite;
+  }
+
+  @keyframes spinRing {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .status-banner {
+    padding: 1.1rem 1.35rem;
+    border-radius: var(--radius-md);
+    margin-bottom: 1.75rem;
+    font-size: 0.94rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .status-banner.is-confirmed {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+    border: 1px solid rgba(36, 87, 64, 0.3);
+  }
+
+  .status-banner.is-processing {
+    background: var(--color-gold-light);
+    color: var(--color-heading);
+    border: 1px solid var(--color-border);
+  }
+
+  .status-banner.is-failed {
+    background: var(--color-error-bg);
+    color: var(--color-error);
+    border: 1px solid rgba(166, 51, 51, 0.3);
+  }
+
+  .confirm-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+    align-items: start;
+  }
+
+  @media (min-width: 960px) {
+    .confirm-grid {
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr);
+      gap: 2.25rem;
+    }
+  }
+
+  .confirm-primary-col,
+  .confirm-side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .confirm-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    padding: clamp(1.25rem, 2.5vw, 1.85rem);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .receipt-card {
+    border-color: var(--color-gold);
+    box-shadow: var(--shadow-md);
+  }
+
+  .confirm-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    padding-bottom: 1.1rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .ref-eyebrow {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    color: var(--color-gold-hover);
+    margin-bottom: 0.25rem;
+  }
+
+  .ref-code-display {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--color-heading);
+    letter-spacing: 0.5px;
+  }
+
+  .status-badges-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .section-card-title {
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .conf-vessels-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  :global(.conf-vessel-row) {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.15rem;
+    padding: 1rem;
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  @media (min-width: 600px) {
+    :global(.conf-vessel-row) {
+      grid-template-columns: 180px 1fr;
+    }
+  }
+
+  :global(.conf-vessel-img) {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--color-navy-surface);
+  }
+
+  :global(.conf-vessel-img img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  :global(.conf-detail-grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.5rem 1rem;
+    font-size: 0.86rem;
+    margin-top: 0.65rem;
+    color: var(--color-text-muted);
+  }
+
+  :global(.conf-detail-grid strong) {
+    color: var(--color-heading);
+  }
+
+  .guest-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.85rem;
+    font-size: 0.9rem;
+  }
+
+  .policy-copy {
+    font-size: 0.88rem;
+    color: var(--color-ink);
+    line-height: 1.65;
+  }
+
+  .policy-copy a {
+    color: var(--color-gold-hover);
+    text-decoration: underline;
+    font-weight: 600;
+  }
+
+  .receipt-actions {
+    margin-top: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .support-heading {
+    font-size: 1.05rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .support-text {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin-bottom: 0.85rem;
+  }
+
+  .support-details {
+    font-size: 0.85rem;
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    border-left: 3px solid var(--color-gold);
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    line-height: 1.6;
+  }
+
+  @media print {
+    .confirm-stepper,
+    .receipt-actions {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  import { fetchCheckoutConfirmation } from '../../../scripts/api';
+  import { removePurchasedTripsByIds } from '../../../scripts/cart';
+
+  const params = new URLSearchParams(window.location.search);
+  const referenceParam =
+    params.get('checkout') || params.get('ref') || params.get('payment_intent') || '';
+
+  const heroTitle = document.getElementById('confirm-hero-title');
+  const heroSub = document.getElementById('confirm-hero-sub');
+  const loadingBox = document.getElementById('confirm-loading-box');
+  const authBox = document.getElementById('confirm-auth-box');
+  const signinBtn = document.getElementById('confirm-signin-btn') as HTMLAnchorElement | null;
+  const errorBox = document.getElementById('confirm-error-box');
+  const errorTitle = document.getElementById('confirm-error-title');
+  const errorMsg = document.getElementById('confirm-error-msg');
+  const contentRoot = document.getElementById('confirm-content-root');
+  const statusBanner = document.getElementById('confirm-status-banner');
+  const bookingRefsEl = document.getElementById('conf-booking-refs');
+  const statusBadgesEl = document.getElementById('conf-status-badges');
+  const vesselsListEl = document.getElementById('conf-vessels-list');
+  const guestGridEl = document.getElementById('conf-guest-grid');
+  const policyTextEl = document.getElementById('conf-policy-text');
+  const paymentSummaryEl = document.getElementById('conf-payment-summary');
+  const actionButtonsEl = document.getElementById('conf-action-buttons');
+  const supportDetailsEl = document.getElementById('conf-support-details');
+  const printBtn = document.getElementById('print-confirmation-btn');
+
+  let pollAttempts = 0;
+  let pollTimer: number | null = null;
+
+  function esc(val: unknown): string {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatUsdCents(cents: number, currency = 'USD'): string {
+    return (
+      '$' +
+      (cents / 100).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) +
+      ' ' +
+      currency.toUpperCase()
+    );
+  }
+
+  printBtn?.addEventListener('click', () => {
+    window.print();
+  });
+
+  function renderConfirmation(data: any) {
+    if (loadingBox) loadingBox.style.display = 'none';
+    if (authBox) authBox.style.display = 'none';
+    if (errorBox) errorBox.style.display = 'none';
+    if (contentRoot) contentRoot.style.display = 'block';
+
+    const bookings: any[] = data.bookings || [];
+    const payment = data.payment;
+    const payStatus = payment?.status || bookings[0]?.paymentStatus || 'AWAITING_PROVIDER';
+    const allConfirmed =
+      bookings.length > 0 && bookings.every((b) => b.status === 'CONFIRMED');
+    const someConfirmed = bookings.some((b) => b.status === 'CONFIRMED');
+    const isPaidAndConfirmed = allConfirmed && payStatus === 'SUCCEEDED' && !payment?.reconciliationRequired;
+    const isProcessing =
+      payStatus === 'PROCESSING' ||
+      (Boolean(payment) && payStatus === 'PENDING' && bookings.some((b) => b.status === 'PENDING'));
+
+    // Clear confirmed purchased cart items after authoritative server verification
+    if (
+      (isPaidAndConfirmed || (payStatus === 'PARTIALLY_REFUNDED' && someConfirmed)) &&
+      Array.isArray(data.clearCartItemIds) &&
+      data.clearCartItemIds.length > 0
+    ) {
+      removePurchasedTripsByIds(data.clearCartItemIds);
+    }
+
+    if (bookingRefsEl) {
+      bookingRefsEl.textContent = bookings.map((b) => b.referenceCode).join(' • ');
+    }
+
+    const primaryBookingStatus =
+      bookings.length > 1 && new Set(bookings.map((b) => b.status)).size > 1
+        ? `${bookings.filter((b) => b.status === 'CONFIRMED').length}/${bookings.length} CONFIRMED`
+        : bookings[0]?.status || 'PENDING';
+
+    if (statusBadgesEl) {
+      statusBadgesEl.innerHTML = `
+        <span class="badge badge-navy">Booking: ${esc(primaryBookingStatus)}</span>
+        <span class="badge badge-gold">Payment: ${esc(payStatus)}</span>
+      `;
+    }
+
+    if (statusBanner && heroTitle && heroSub) {
+      if (isPaidAndConfirmed) {
+        heroTitle.textContent = 'Charter Reservation Confirmed';
+        heroSub.textContent =
+          'Your vessel availability is locked and your verified payment receipt has been dispatched to your email.';
+        statusBanner.className = 'status-banner is-confirmed';
+        statusBanner.innerHTML = `
+          <div>
+            <strong>Official Confirmation Verified:</strong> Payment (${esc(payment?.checkoutReference || data.checkoutReference)}) succeeded and your South Florida yacht charter is confirmed.
+          </div>
+        `;
+      } else if (payment?.reconciliationRequired) {
+        heroTitle.textContent = 'Reservation Reconciliation in Progress';
+        heroSub.textContent =
+          'Our Fort Lauderdale operations desk has been notified to complete manual reconciliation or refund assistance—please do not submit a duplicate payment.';
+        statusBanner.className = 'status-banner is-processing';
+        statusBanner.innerHTML = `
+          <div>
+            <strong>Operations Review Active:</strong> ${esc(payment.reconciliationReason || 'Our charter specialists are reconciling this payment and will update you shortly.')}
+          </div>
+        `;
+      } else if (isProcessing) {
+        heroTitle.textContent = 'Payment Verification in Progress';
+        heroSub.textContent =
+          'Your payment is currently settling with your card network. This page updates automatically once Stripe confirms final settlement.';
+        statusBanner.className = 'status-banner is-processing';
+        statusBanner.innerHTML = `
+          <div>
+            <strong>Pending Final Verification:</strong> Payment status is currently <strong>${esc(payStatus)}</strong>. Your Trip Cart items are preserved until confirmation completes.
+          </div>
+          <button type="button" id="manual-refresh-status-btn" class="btn btn-secondary btn-sm">Refresh Status</button>
+        `;
+        document
+          .getElementById('manual-refresh-status-btn')
+          ?.addEventListener('click', () => void loadConfirmation());
+      } else if (payStatus === 'PARTIALLY_REFUNDED') {
+        heroTitle.textContent = someConfirmed
+          ? 'Charter Confirmed (Partial Refund Applied)'
+          : 'Partial Refund Processed';
+        heroSub.textContent =
+          'A partial refund has been processed to your original payment method. Individual vessel statuses are shown below.';
+        statusBanner.className = someConfirmed ? 'status-banner is-confirmed' : 'status-banner is-processing';
+        statusBanner.innerHTML = `
+          <div>
+            <strong>Partial Refund (${formatUsdCents(payment?.amountRefundedCents || 0, payment?.currency)}):</strong> Processed to your card. Review each vessel's status below.
+          </div>
+        `;
+      } else if (payStatus === 'REFUNDED') {
+        heroTitle.textContent = 'Reservation Refunded';
+        heroSub.textContent =
+          'This payment has been refunded in full to your original card method.';
+        statusBanner.className = 'status-banner is-failed';
+        statusBanner.innerHTML = `
+          <div>
+            <strong>Refund Status (${esc(payStatus)}):</strong> ${formatUsdCents(payment?.amountRefundedCents || 0, payment?.currency)} refunded to your card.
+          </div>
+        `;
+      } else if (!payment) {
+        const st = bookings[0]?.status || 'ENQUIRY';
+        if (st === 'APPROVED' || (st === 'CONFIRMED' && bookings[0]?.amountPaidCents === 0)) {
+          heroTitle.textContent = st === 'APPROVED' ? 'Charter Approved' : 'Charter Reservation Confirmed';
+          heroSub.textContent = 'Open My Bookings to review your charter total and available payment options.';
+          statusBanner.className = 'status-banner is-confirmed';
+          statusBanner.innerHTML = '<a href="/account/" class="btn btn-gold">My Bookings &amp; Payments</a>';
+        } else if (st === 'CONFIRMED' || st === 'COMPLETED') {
+          heroTitle.textContent = 'Charter Reservation Confirmed';
+          heroSub.textContent = 'Your charter itinerary has been confirmed by our South Florida operations desk.';
+          statusBanner.className = 'status-banner is-confirmed';
+          statusBanner.innerHTML = `<div><strong>Reservation Status:</strong> ${esc(st)} (${esc(data.checkoutReference)})</div>`;
+        } else if (st === 'CANCELLED' || st === 'REJECTED' || st === 'EXPIRED') {
+          heroTitle.textContent = `Charter ${st.charAt(0) + st.slice(1).toLowerCase()}`;
+          heroSub.textContent = 'This charter enquiry is no longer active.';
+          statusBanner.className = 'status-banner is-failed';
+          statusBanner.innerHTML = `<div><strong>Status:</strong> ${esc(st)}</div>`;
+        } else {
+          heroTitle.textContent = 'Reservation Saved — Ready for Payment';
+          heroSub.textContent =
+            'Your charter itinerary and pricing are verified. Complete secure online card payment below to lock and confirm your yacht dates.';
+          statusBanner.className = 'status-banner is-processing';
+          const payLink = bookings[0]?.id
+            ? `/booking/?booking=${encodeURIComponent(bookings[0].id)}`
+            : '/account/';
+          statusBanner.innerHTML = `
+            <div><strong>Status (${esc(st)}):</strong> Reference ${esc(data.checkoutReference)} is ready for instant online checkout.</div>
+            <a href="${payLink}" class="btn btn-gold btn-sm">Complete Secure Payment &rarr;</a>
+          `;
+        }
+      } else {
+        heroTitle.textContent = 'Payment Not Yet Completed';
+        heroSub.textContent =
+          'Your card payment has not completed verification. No confirmed charge was finalized—you may return to checkout to retry.';
+        statusBanner.className = 'status-banner is-failed';
+        statusBanner.innerHTML = `
+          <div>
+            <strong>Payment Status (${esc(payStatus)}):</strong> ${esc(payment?.failureMessage || 'Card authentication or payment did not complete.')}
+          </div>
+          <a href="/account/" class="btn btn-gold btn-sm">View Payment Options in My Bookings &rarr;</a>
+        `;
+        if (actionButtonsEl) {
+          actionButtonsEl.innerHTML = `
+            <a href="/account/" class="btn btn-gold" style="width: 100%;">My Bookings &amp; Payments &rarr;</a>
+            <a href="/cart/" class="btn btn-outline" style="width: 100%;">Review Trip Cart</a>
+          `;
+        }
+      }
+    }
+
+    if (vesselsListEl) {
+      vesselsListEl.innerHTML = bookings
+        .map((b) => {
+          const fallbackSvg = `/catalog/${encodeURIComponent(b.yacht.slug)}/1.svg`;
+          const styleText =
+            b.charterStyle === 'OVERNIGHT'
+              ? 'Overnight Continuous Hire'
+              : 'Day Hire (8 hrs/day, nights ashore)';
+          const servicesHtml =
+            Array.isArray(b.services) && b.services.length > 0
+              ? `<div style="margin-top:0.55rem;font-size:0.82rem;color:var(--color-ink);"><strong>Concierge Extras:</strong> ${b.services.map((s: any) => `${esc(s.serviceNameSnapshot)} (×${s.quantity})`).join(', ')}</div>`
+              : '';
+          const vesselRefundLine =
+            b.amountRefundedCents > 0
+              ? `<div style="font-size:0.8rem;color:var(--color-error);margin-top:0.2rem;">Refunded: ${formatUsdCents(b.amountRefundedCents, b.currency)}</div>`
+              : '';
+
+          return `
+            <article class="conf-vessel-row">
+              <div class="conf-vessel-img">
+                <img
+                  src="${esc(b.yacht.primaryImageUrl)}"
+                  alt="${esc(b.yacht.name)}"
+                  class="conf-yacht-photo"
+                  data-fallback="${esc(fallbackSvg)}"
+                />
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+                  <div>
+                    <span class="badge badge-navy">${esc(b.yacht.category)}</span>
+                    <span class="badge badge-gold">${esc(b.destination.displayName)}</span>
+                    <span class="badge badge-navy">${esc(b.status)}</span>
+                    <h3 style="font-size:1.2rem;margin-top:0.35rem;">${esc(b.yacht.name)}</h3>
+                  </div>
+                  <div style="text-align:right;">
+                    <strong style="font-size:1.1rem;color:var(--color-heading);">
+                      ${b.totalCents > 0 ? formatUsdCents(b.totalCents, b.currency) : 'Operator Quote'}
+                    </strong>
+                    ${vesselRefundLine}
+                  </div>
+                </div>
+
+                <div class="conf-detail-grid">
+                  <div>Reference: <strong>${esc(b.referenceCode)}</strong></div>
+                  <div>Dates: <strong>${esc(b.startDate)} &rarr; ${esc(b.endDate)}</strong></div>
+                  <div>Duration: <strong>${b.durationDays} calendar days</strong></div>
+                  <div>Schedule: <strong>${esc(b.departureTime)} – ${esc(b.returnTime)}</strong></div>
+                  <div>Passengers: <strong>${b.totalGuests} guests</strong> (${b.adults}A, ${b.children}C)</div>
+                  <div>Charter Style: <strong>${styleText}</strong></div>
+                </div>
+                ${servicesHtml}
+                ${b.specialRequests ? `<div style="margin-top:0.45rem;font-size:0.82rem;color:var(--color-text-muted);"><strong>Special Requests:</strong> ${esc(b.specialRequests)}</div>` : ''}
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+      vesselsListEl.querySelectorAll<HTMLImageElement>('.conf-yacht-photo').forEach((img) => {
+        img.addEventListener(
+          'error',
+          () => {
+            if (img.dataset.fallback) img.src = img.dataset.fallback;
+          },
+          { once: true }
+        );
+      });
+    }
+
+    if (guestGridEl && data.customer) {
+      guestGridEl.innerHTML = `
+        <div><span style="color:var(--color-text-muted);font-size:0.8rem;display:block;">Lead Charter Guest</span><strong>${esc(data.customer.fullName)}</strong></div>
+        <div><span style="color:var(--color-text-muted);font-size:0.8rem;display:block;">Verified Email</span><strong>${esc(data.customer.email)}</strong></div>
+        <div><span style="color:var(--color-text-muted);font-size:0.8rem;display:block;">Contact Phone</span><strong>${esc(data.customer.phone || 'On file')}</strong></div>
+        <div><span style="color:var(--color-text-muted);font-size:0.8rem;display:block;">Checkout Reference</span><strong>${esc(data.checkoutReference)}</strong></div>
+      `;
+    }
+
+    if (policyTextEl) {
+      policyTextEl.textContent = data.cancellationPolicy || '';
+    }
+
+    if (paymentSummaryEl) {
+      const sumTotal = bookings.reduce((acc, b) => acc + (b.totalCents || 0), 0);
+      const amountPaid = payment ? payment.amountReceivedCents : bookings.reduce((acc, b) => acc + (b.amountPaidCents || 0), 0);
+      const currency = payment?.currency || bookings[0]?.currency || 'USD';
+      const cardLine =
+        payment?.paymentMethodBrand && payment?.paymentMethodLast4
+          ? `${payment.paymentMethodBrand.toUpperCase()} •••• ${payment.paymentMethodLast4}`
+          : 'Stripe Encrypted Card';
+
+      paymentSummaryEl.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:0.55rem;font-size:0.88rem;">
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--color-text-muted);">Authoritative Charter Total</span>
+            <strong>${formatUsdCents(sumTotal, currency)}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--color-text-muted);">Verified Amount Paid</span>
+            <strong style="color:var(--color-success);font-size:1.1rem;">${formatUsdCents(amountPaid, currency)}</strong>
+          </div>
+          ${
+            payment?.amountRefundedCents > 0
+              ? `<div style="display:flex;justify-content:space-between;"><span style="color:var(--color-text-muted);">Amount Refunded</span><strong>${formatUsdCents(payment.amountRefundedCents, currency)}</strong></div>`
+              : ''
+          }
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--color-text-muted);">Currency</span>
+            <strong>${esc(currency.toUpperCase())}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--color-text-muted);">Payment Status</span>
+            <strong>${esc(payStatus)}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--color-text-muted);">Booking Status</span>
+            <strong>${esc(primaryBookingStatus)}</strong>
+          </div>
+          ${
+            payment
+              ? `<div style="display:flex;justify-content:space-between;"><span style="color:var(--color-text-muted);">Payment Method</span><strong>${esc(cardLine)}</strong></div>`
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    if (supportDetailsEl && data.supportContact) {
+      supportDetailsEl.innerHTML = `
+        <strong>Beast YATCH Operations Desk</strong><br/>
+        ${esc(data.supportContact.headquarters)}<br/>
+        Email: <a href="mailto:${esc(data.supportContact.email)}" style="color:var(--color-gold-hover);font-weight:600;">${esc(data.supportContact.email)}</a><br/>
+        Hours: ${esc(data.supportContact.hours)}
+      `;
+    }
+
+    // Auto-poll gently if payment is still settling (delayed webhook / bank processing)
+    if (isProcessing && pollAttempts < 6) {
+      pollAttempts += 1;
+      if (pollTimer !== null) window.clearTimeout(pollTimer);
+      pollTimer = window.setTimeout(() => {
+        void loadConfirmation();
+      }, 4000);
+    }
+  }
+
+  async function loadConfirmation() {
+    if (!referenceParam) {
+      if (loadingBox) loadingBox.style.display = 'none';
+      if (errorBox) errorBox.style.display = 'block';
+      if (errorTitle) errorTitle.textContent = 'Missing Booking Reference';
+      if (errorMsg) {
+        errorMsg.textContent =
+          'No booking or checkout reference was supplied in the URL. Open your Booking Dashboard to inspect your charter reservations.';
+      }
+      return;
+    }
+
+    try {
+      const data = await fetchCheckoutConfirmation(referenceParam);
+      renderConfirmation(data);
+    } catch (err: any) {
+      if (loadingBox) loadingBox.style.display = 'none';
+      if (err?.status === 401) {
+        const returnHere = encodeURIComponent(window.location.pathname + window.location.search);
+        if (signinBtn) signinBtn.href = `/login/?redirect=${returnHere}`;
+        if (authBox) authBox.style.display = 'block';
+        return;
+      }
+      if (errorBox) errorBox.style.display = 'block';
+      if (errorTitle) {
+        errorTitle.textContent =
+          err?.status === 403 ? 'Access Restricted' : 'Booking Confirmation Unavailable';
+      }
+      if (errorMsg) {
+        errorMsg.textContent =
+          err?.message || 'Unable to verify this booking reference.';
+      }
+    }
+  }
+
+  void loadConfirmation();
+</script>

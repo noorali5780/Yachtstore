@@ -1,0 +1,644 @@
+---
+// Header.astro
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <div class="header-left">
+      <a href="/" class="brand-link" aria-label="Beast YATCH homepage">
+        <img 
+          src="/logos/logo-header.png" 
+          alt="Beast YATCH" 
+          width="64" 
+          height="64"
+          class="header-logo"
+        />
+      </a>
+    </div>
+
+    <nav class="desktop-nav" aria-label="Primary Navigation">
+      <ul class="nav-list">
+        <li><a href="/fleet/" class="nav-link">Fleet</a></li>
+        <li><a href="/destinations/" class="nav-link">Destinations</a></li>
+        <li><a href="/experiences/" class="nav-link">Experiences</a></li>
+        <li><a href="/about/" class="nav-link">About Us</a></li>
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <!-- Sign In / Sign Up Buttons -->
+      <div class="header-auth-btns" id="header-auth-guest">
+        <a href="/login/" class="btn-auth-signin">Sign In</a>
+        <a href="/signup/" class="btn-auth-signup">Sign Up</a>
+      </div>
+
+      <!-- Signed-In Account Pill -->
+      <div class="header-auth-user" id="header-auth-user" style="display: none;">
+        <a href="/account/" class="btn-auth-signin" id="header-bookings-link" style="display: none;">My Bookings</a>
+        <a href="/account/" class="user-pill" id="header-user-link" title="Open Member Console">
+          <span class="user-dot"></span>
+          <span id="header-user-name">Account</span>
+        </a>
+        <button type="button" id="header-signout-btn" class="btn-auth-signout">Sign Out</button>
+      </div>
+
+      <a href="/cart/" class="cart-btn" aria-label="Trip Cart">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+        <span class="cart-label">Trip Cart</span>
+        <span class="cart-badge" id="header-cart-badge">0</span>
+      </a>
+
+      <!-- Theme Toggle -->
+      <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle dark mode" title="Toggle dark/light mode">
+        <svg class="theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg class="theme-icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="mobile-toggle" id="mobile-menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="Toggle navigation menu">
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile navigation drawer -->
+  <div class="mobile-nav" id="mobile-nav" hidden>
+    <div class="container mobile-nav-inner">
+      <ul class="mobile-nav-list">
+        <li><a href="/fleet/" class="mobile-nav-link">Fleet</a></li>
+        <li><a href="/destinations/" class="mobile-nav-link">Destinations</a></li>
+        <li><a href="/experiences/" class="mobile-nav-link">Experiences</a></li>
+        <li><a href="/about/" class="mobile-nav-link">About Us</a></li>
+        <li><a href="/cart/" class="mobile-nav-link">Trip Cart (<span class="mobile-cart-badge">0</span>)</a></li>
+        <li id="mobile-auth-guest" class="mobile-auth-row">
+          <a href="/login/" class="btn-auth-signin">Sign In</a>
+          <a href="/signup/" class="btn-auth-signup">Sign Up</a>
+        </li>
+        <li id="mobile-auth-user" class="mobile-auth-row" style="display: none; flex-wrap: wrap;">
+          <a href="/account/" class="btn-auth-signin" id="mobile-bookings-link" style="display: none;">My Bookings</a>
+          <a href="/account/" class="user-pill" id="mobile-user-name">Account</a>
+          <button type="button" id="mobile-signout-btn" class="btn-auth-signout">Sign Out</button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    background-color: var(--color-header-bg);
+    border-bottom: 1px solid var(--color-border-subtle);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 84px;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .header-auth-btns,
+  .header-auth-user {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn-auth-signin,
+  .btn-auth-signup,
+  .btn-auth-signout {
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 0.42rem 0.85rem;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    white-space: nowrap;
+  }
+
+  .btn-auth-signin {
+    color: var(--color-heading);
+    background: transparent;
+    border: 1px solid var(--color-heading);
+  }
+  .btn-auth-signin:hover {
+    background: var(--color-heading);
+    color: var(--color-base);
+  }
+
+  .btn-auth-signup {
+    color: #0C0E13;
+    background: var(--color-gold);
+    border: 1px solid var(--color-gold);
+  }
+  .btn-auth-signup:hover {
+    background: var(--color-gold-hover);
+    border-color: var(--color-gold-hover);
+    color: #0C0E13;
+  }
+
+  .user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.75rem;
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--color-heading);
+    text-decoration: none;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .user-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22543D;
+    flex-shrink: 0;
+  }
+
+  .btn-auth-signout {
+    color: var(--color-error);
+    background: transparent;
+    border: 1px solid rgba(155, 44, 44, 0.3);
+    padding: 0.35rem 0.65rem;
+    font-size: 0.8rem;
+  }
+  .btn-auth-signout:hover {
+    background: var(--color-error);
+    color: var(--color-base);
+    border-color: var(--color-error);
+  }
+
+  .mobile-auth-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .brand-link {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    padding: 0.25rem 0;
+  }
+
+  .header-logo {
+    height: 64px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .brand-link:hover .header-logo {
+    transform: scale(1.03);
+  }
+
+  .desktop-nav {
+    display: none;
+  }
+
+  .nav-list {
+    display: flex;
+    list-style: none;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .nav-link {
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-heading);
+    padding: 0.5rem 0;
+    position: relative;
+    text-decoration: none;
+    transition: color 0.25s ease;
+  }
+
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: var(--color-gold);
+    transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-link:hover {
+    color: var(--color-gold);
+  }
+  .nav-link:hover::after {
+    width: 100%;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+  }
+
+  .cart-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    background-color: var(--color-navy);
+    color: var(--color-text-light);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+  }
+  .cart-btn:hover {
+    background-color: var(--color-gold);
+    border-color: var(--color-gold);
+    color: #0C0E13;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+  html[data-theme="dark"] .cart-btn {
+    background-color: var(--color-surface-subtle);
+    border-color: var(--color-border-subtle);
+    color: var(--color-heading);
+  }
+  html[data-theme="dark"] .cart-btn:hover {
+    background-color: var(--color-gold);
+    border-color: var(--color-gold);
+    color: #0C0E13;
+  }
+
+  .cart-badge {
+    background-color: var(--color-gold);
+    color: #0C0E13;
+    border-radius: 999px;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .cart-btn:hover .cart-badge {
+    background-color: #0C0E13;
+    color: var(--color-text-light);
+  }
+
+  .mobile-toggle {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    width: 38px;
+    height: 38px;
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: 8px;
+    cursor: pointer;
+  }
+
+  .hamburger-bar {
+    width: 100%;
+    height: 2px;
+    background-color: var(--color-heading);
+    transition: transform var(--transition-fast), opacity var(--transition-fast);
+  }
+
+  .mobile-nav {
+    background-color: var(--color-base);
+    border-bottom: 1px solid var(--color-border);
+    padding: 1.5rem 0;
+  }
+
+  .mobile-nav-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .mobile-nav-link {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--color-heading);
+    display: block;
+    padding: 0.25rem 0;
+  }
+
+  @media (max-width: 640px) {
+    .header-inner {
+      height: 72px;
+    }
+    .header-logo {
+      height: 52px;
+    }
+    .header-actions {
+      gap: 0.45rem;
+    }
+    .header-auth-btns,
+    .header-auth-user {
+      gap: 0.35rem;
+    }
+    .btn-auth-signin,
+    .btn-auth-signup,
+    .btn-auth-signout {
+      padding: 0.35rem 0.55rem;
+      font-size: 0.76rem;
+    }
+    .cart-btn {
+      padding: 0.45rem 0.65rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .cart-label {
+      display: none;
+    }
+    .user-pill {
+      max-width: 90px;
+      padding: 0.3rem 0.55rem;
+      font-size: 0.75rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .desktop-nav {
+      display: block;
+    }
+    .mobile-toggle {
+      display: none;
+    }
+    .mobile-nav {
+      display: none !important;
+    }
+  }
+
+  /* Theme Toggle Button */
+  .theme-toggle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--color-heading);
+    transition: all var(--transition-fast);
+  }
+  .theme-toggle-btn:hover {
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+    background: var(--color-gold-light);
+  }
+  /* Show sun in dark mode, moon in light mode */
+  .theme-icon-sun { display: none; }
+  .theme-icon-moon { display: block; }
+  html[data-theme="dark"] .theme-icon-sun { display: block; }
+  html[data-theme="dark"] .theme-icon-moon { display: none; }
+
+  /* Logo invert in dark mode */
+  html[data-theme="dark"] .header-logo {
+    filter: brightness(0) invert(1);
+  }
+</style>
+
+<script>
+  // Mobile nav toggle
+  const toggleBtn = document.getElementById('mobile-menu-toggle');
+  const mobileNav = document.getElementById('mobile-nav');
+
+  if (toggleBtn && mobileNav) {
+    toggleBtn.addEventListener('click', () => {
+      const isHidden = mobileNav.hidden;
+      mobileNav.hidden = !isHidden;
+      toggleBtn.setAttribute('aria-expanded', String(isHidden));
+    });
+  }
+
+  // Update cart badge from localStorage
+  function updateBadge() {
+    try {
+      const raw = localStorage.getItem('beast_yatch_cart_v1');
+      const count = raw ? JSON.parse(raw).length : 0;
+      const badge = document.getElementById('header-cart-badge');
+      if (badge) badge.textContent = String(count);
+      const mobileBadges = document.querySelectorAll('.mobile-cart-badge');
+      mobileBadges.forEach(b => b.textContent = String(count));
+    } catch (e) {}
+  }
+
+  window.addEventListener('cart-updated', (e) => {
+    const count = e.detail?.count ?? 0;
+    const badge = document.getElementById('header-cart-badge');
+    if (badge) badge.textContent = String(count);
+    const mobileBadges = document.querySelectorAll('.mobile-cart-badge');
+    mobileBadges.forEach(b => b.textContent = String(count));
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'beast_yatch_cart_v1') {
+      updateBadge();
+    }
+  });
+
+  updateBadge();
+
+  // Sync Unified Session (Client, Staff, or Admin) with Backend HTTP-Only Cookie
+  const CSRF_STORAGE_KEY = 'yb_admin_csrf_v1';
+
+  function renderSessionHeader(sessionUser, accountType) {
+    const guestDesk = document.getElementById('header-auth-guest');
+    const userDesk = document.getElementById('header-auth-user');
+    const userLinkDesk = document.getElementById('header-user-link');
+    const bookingsLinkDesk = document.getElementById('header-bookings-link');
+    const userNameEl = document.getElementById('header-user-name');
+    const guestMob = document.getElementById('mobile-auth-guest');
+    const userMob = document.getElementById('mobile-auth-user');
+    const userMobName = document.getElementById('mobile-user-name');
+    const bookingsLinkMob = document.getElementById('mobile-bookings-link');
+
+    if (sessionUser) {
+      const label = sessionUser.fullName || sessionUser.username || 'Account';
+      const isOps = accountType === 'ADMIN' || accountType === 'STAFF';
+      const targetHref = isOps ? '/admin/' : '/account/';
+      if (guestDesk) guestDesk.style.display = 'none';
+      if (userDesk) userDesk.style.display = 'flex';
+      if (userLinkDesk) userLinkDesk.setAttribute('href', targetHref);
+      if (bookingsLinkDesk) {
+        bookingsLinkDesk.style.display = isOps ? 'none' : 'inline-flex';
+      }
+      if (userNameEl) userNameEl.textContent = label;
+      if (guestMob) guestMob.style.display = 'none';
+      if (userMob) userMob.style.display = 'flex';
+      if (bookingsLinkMob) {
+        bookingsLinkMob.style.display = isOps ? 'none' : 'inline-flex';
+      }
+      if (userMobName) {
+        userMobName.textContent = label;
+        userMobName.setAttribute('href', targetHref);
+      }
+      if (!isOps) {
+        fetch('/api/v1/account/bookings', { credentials: 'include' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j) => {
+            const items = Array.isArray(j?.data) ? j.data : [];
+            const payable = items.filter((b) => b.canPayNow && (b.status === 'ENQUIRY' || b.status === 'APPROVED' || b.status === 'CONFIRMED' || b.status === 'PENDING')).length;
+            const badgeText = payable > 0 ? `My Bookings (${payable} Due)` : items.length > 0 ? `My Bookings (${items.length})` : 'My Bookings';
+            if (bookingsLinkDesk) bookingsLinkDesk.textContent = badgeText;
+            if (bookingsLinkMob) bookingsLinkMob.textContent = badgeText;
+          })
+          .catch(() => {});
+      }
+    } else {
+      if (guestDesk) guestDesk.style.display = 'flex';
+      if (userDesk) userDesk.style.display = 'none';
+      if (guestMob) guestMob.style.display = 'flex';
+      if (userMob) userMob.style.display = 'none';
+
+      // Preserve flow context when guest clicks Sign In / Sign Up from Cart, Checkout, or Fleet pages
+      const curPath = window.location.pathname + window.location.search;
+      if (curPath.startsWith('/cart') || curPath.startsWith('/booking') || curPath.startsWith('/fleet')) {
+        const redir = `?redirect=${encodeURIComponent(curPath)}`;
+        document.querySelectorAll('#header-auth-guest a, #mobile-auth-guest a').forEach((link) => {
+          const baseHref = link.classList.contains('btn-auth-signup') ? '/signup/' : '/login/';
+          link.setAttribute('href', `${baseHref}${redir}`);
+        });
+      }
+    }
+  }
+
+  async function syncSession() {
+    try {
+      const res = await fetch('/api/v1/auth/me', { credentials: 'include' });
+      if (!res.ok) {
+        sessionStorage.removeItem(CSRF_STORAGE_KEY);
+        renderSessionHeader(null, null);
+        return;
+      }
+      const json = await res.json();
+      if (json?.data?.csrfToken) {
+        sessionStorage.setItem(CSRF_STORAGE_KEY, json.data.csrfToken);
+      }
+      const userObj = json?.data?.user || json?.data?.admin || null;
+      const acctType = json?.data?.accountType || userObj?.accountType || 'CLIENT';
+      renderSessionHeader(userObj, acctType);
+    } catch {
+      renderSessionHeader(null, null);
+    }
+  }
+
+  async function handleSignOut() {
+    try {
+      let csrf = sessionStorage.getItem(CSRF_STORAGE_KEY) || '';
+      if (!csrf) {
+        const cRes = await fetch('/api/v1/auth/csrf', { credentials: 'include' });
+        if (cRes.ok) {
+          const cJson = await cRes.json().catch(() => null);
+          if (cJson?.data?.csrfToken) {
+            csrf = cJson.data.csrfToken;
+            sessionStorage.setItem(CSRF_STORAGE_KEY, csrf);
+          }
+        }
+      }
+      const result = await fetch('/api/v1/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: csrf ? { 'x-csrf-token': csrf } : {}
+      });
+      if (!result.ok && result.status !== 401) {
+        throw new Error('Sign-out failed');
+      }
+    } catch {
+      window.dispatchEvent(
+        new CustomEvent('show-toast', {
+          detail: { message: 'Sign-out could not be confirmed. Please retry.' }
+        })
+      );
+      return;
+    }
+    try {
+      sessionStorage.removeItem(CSRF_STORAGE_KEY);
+      localStorage.removeItem('beast_yatch_user_v1');
+      localStorage.removeItem('beast_yatch_users_v1');
+    } catch {}
+    renderSessionHeader(null, null);
+    window.dispatchEvent(new CustomEvent('show-toast', {
+      detail: {
+        message: 'Signed out of Beast YATCH',
+        linkUrl: '/login/',
+        linkText: 'Sign In →'
+      }
+    }));
+    if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/account')) {
+      window.location.href = '/login/';
+    }
+  }
+
+  document.getElementById('header-signout-btn')?.addEventListener('click', handleSignOut);
+  document.getElementById('mobile-signout-btn')?.addEventListener('click', handleSignOut);
+  window.addEventListener('auth-updated', (e) => {
+    renderSessionHeader(e.detail?.user || null, e.detail?.accountType || e.detail?.user?.accountType || null);
+  });
+
+  try {
+    localStorage.removeItem('beast_yatch_users_v1');
+  } catch {}
+  syncSession();
+
+  // Theme Toggle
+  const themeToggleBtn = document.getElementById('theme-toggle-btn');
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', function() {
+      var current = document.documentElement.getAttribute('data-theme') || 'light';
+      var next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('beast_yatch_theme', next); } catch (e) {}
+    });
+  }
+</script>

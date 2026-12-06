@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0A1626"/>
+      <stop offset="60%" stop-color="#182B42"/>
+      <stop offset="100%" stop-color="#2B3548"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#132438"/>
+      <stop offset="100%" stop-color="#0B1522"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D4B67E"/>
+      <stop offset="100%" stop-color="#9E7B42"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  
+  <!-- Subtle Moon / Warm Ambient Light -->
+  <circle cx="1200" cy="220" r="80" fill="#BB9A60" opacity="0.15" filter="blur(20px)"/>
+  <circle cx="1200" cy="220" r="50" fill="#FAF8F2" opacity="0.2"/>
+  
+  <!-- Distant Miami Skyline Silhouette -->
+  <path d="M100 580 L140 580 L140 460 L170 460 L170 580 L200 580 L200 410 L230 410 L230 580 L270 580 L270 490 L310 490 L310 580 L350 580 L350 430 L390 430 L390 580 L440 580 L440 380 L480 380 L480 580 L520 580 L520 440 L560 440 L560 580 L620 580 L620 400 L660 400 L660 580 L720 580 L720 470 L760 470 L760 580 L840 580 L840 510 L890 510 L890 580 L1500 580 L1500 900 L0 900 L0 580 Z" fill="#0D1A2A" opacity="0.8"/>
+  
+  <!-- Water Surface -->
+  <rect y="580" width="1600" height="320" fill="url(#sea)"/>
+  <line x1="0" y1="580" x2="1600" y2="580" stroke="#BB9A60" stroke-width="1" opacity="0.3"/>
+  
+  <!-- Water Reflections -->
+  <ellipse cx="1200" cy="640" rx="160" ry="8" fill="#BB9A60" opacity="0.15"/>
+  <ellipse cx="1200" cy="710" rx="220" ry="10" fill="#BB9A60" opacity="0.1"/>
+  
+  <!-- Luxury Superyacht Silhouette in foreground -->
+  <g transform="translate(540, 360)">
+    <!-- Hull -->
+    <path d="M-200 240 L480 240 L580 180 L440 290 L-160 290 Z" fill="url(#goldGrad)"/>
+    <!-- Superstructure Main Deck -->
+    <path d="M-80 160 L320 160 L380 240 L-120 240 Z" fill="#FAF8F2" opacity="0.95"/>
+    <!-- Upper Deck -->
+    <path d="M-10 100 L240 100 L280 160 L-40 160 Z" fill="url(#goldGrad)"/>
+    <!-- Sun Deck / Radar Mast -->
+    <path d="M40 50 L180 50 L200 100 L30 100 Z" fill="#FAF8F2" opacity="0.9"/>
+    <line x1="110" y1="0" x2="110" y2="50" stroke="#FAF8F2" stroke-width="3"/>
+    <line x1="90" y1="15" x2="130" y2="15" stroke="#BB9A60" stroke-width="2.5"/>
+    
+    <!-- Windows -->
+    <rect x="-60" y="185" width="360" height="14" rx="4" fill="#0D1A2A" opacity="0.85"/>
+    <rect x="10" y="120" width="220" height="12" rx="3" fill="#0D1A2A" opacity="0.85"/>
+  </g>
+</svg>

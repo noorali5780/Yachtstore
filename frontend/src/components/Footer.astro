@@ -1,0 +1,291 @@
+---
+// Footer.astro
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-grid">
+      <!-- Brand & Yacht Symbol -->
+      <div class="footer-col brand-col">
+        <a href="/" class="footer-logo-link" aria-label="Beast YATCH homepage">
+          <img 
+            src="/logos/logo-footer.png" 
+            alt="Beast YATCH Standalone Symbol" 
+            width="125" 
+            height="64"
+            class="footer-logo"
+          />
+        </a>
+        <h3 class="footer-brand-title">Beast YATCH</h3>
+        <p class="footer-tagline">
+          Founded in Florida in 2002. Premier fleet of 50 luxury yacht models delivering bespoke multi-day coastal escapes across South Florida.
+        </p>
+
+        <div class="footer-office-info">
+          <p class="footer-office-line">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <span>5420 Lagoon Drive, Fort Lauderdale, FL 33312</span>
+          </p>
+          <p class="footer-meta-line">Florida Est. 2002 &bull; Central Headquarters</p>
+          <a href="/about/" class="footer-about-link">About Beast YATCH & Leadership &rarr;</a>
+        </div>
+      </div>
+
+      <!-- Planning Areas -->
+      <div class="footer-col">
+        <h4 class="footer-heading">Destinations</h4>
+        <ul class="footer-links">
+          <li><a href="/destinations/#miami">Miami • Biscayne Bay</a></li>
+          <li><a href="/destinations/#fort-lauderdale">Fort Lauderdale • Las Olas</a></li>
+          <li><a href="/destinations/#west-palm-beach">West Palm Beach • Clematis St</a></li>
+        </ul>
+      </div>
+
+      <!-- Fleet Categories -->
+      <div class="footer-col">
+        <h4 class="footer-heading">Charter Fleet</h4>
+        <ul class="footer-links">
+          <li><a href="/fleet/?cat=Motor%20Yachts">Motor Yachts</a></li>
+          <li><a href="/fleet/?cat=Power%20Catamarans">Power Catamarans</a></li>
+          <li><a href="/fleet/?cat=Superyachts">Superyachts</a></li>
+          <li><a href="/fleet/?cat=Sailboats">Sailboats</a></li>
+          <li><a href="/fleet/?cat=Trawlers">Trawlers</a></li>
+        </ul>
+      </div>
+
+      <!-- Company & Standards -->
+      <div class="footer-col">
+        <h4 class="footer-heading">Company & Legal</h4>
+        <ul class="footer-links">
+          <li><a href="/about/">About Us (Est. 2002)</a></li>
+          <li><a href="/about/">Leadership & Florida Team</a></li>
+          <li><a href="/experiences/">Curated Experiences</a></li>
+          <li><a href="/terms/">Terms &amp; Conditions</a></li>
+          <li><a href="/cookies/">Cookie Policy</a></li>
+          <li><a href="/sitemap/">Site Map</a></li>
+          <li><span class="planning-badge">3-Day Minimum Booking</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-disclaimer">
+      <p>
+        <strong>Charter Notice:</strong> Live availability, exact departure docks, final pricing, fuel, crew assignments, and boarding limits are confirmed upon booking. Minimum charter duration is 3 calendar days.
+      </p>
+    </div>
+
+    <div class="footer-bottom">
+      <p>&copy; {new Date().getFullYear()} Beast YATCH. Est. 2002 in Florida. Headquarters: 5420 Lagoon Drive, Fort Lauderdale, FL 33312.</p>
+      <div class="footer-bottom-links">
+        <a href="/about/">About Us</a>
+        <span>•</span>
+        <a href="/fleet/">Browse Fleet</a>
+        <span>•</span>
+        <a href="/destinations/">Destinations</a>
+        <span>•</span>
+        <a href="/terms/">Terms &amp; Conditions</a>
+        <span>•</span>
+        <a href="/cookies/">Cookie Policy</a>
+        <span>•</span>
+        <a href="/sitemap/">Sitemap</a>
+        <span>•</span>
+        <a href="/cart/">Trip Cart</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background-color: var(--color-navy-surface);
+    color: var(--color-text-light);
+    border-top: 1px solid var(--color-border-subtle);
+    padding: 4.5rem 0 2rem 0;
+    margin-top: auto;
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3rem;
+    margin-bottom: 3.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .footer-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .footer-grid {
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+    }
+  }
+
+  .footer-logo-link {
+    display: inline-block;
+  }
+
+  .footer-logo {
+    height: 64px;
+    width: auto;
+    object-fit: contain;
+    margin-bottom: 1.25rem;
+    display: block;
+    filter: drop-shadow(0 2px 8px rgba(187, 154, 96, 0.35));
+    transition: transform var(--transition-fast), filter var(--transition-fast);
+  }
+
+  .footer-logo-link:hover .footer-logo {
+    transform: scale(1.04);
+    filter: drop-shadow(0 4px 12px rgba(187, 154, 96, 0.5));
+  }
+
+  .footer-brand-title {
+    color: var(--color-gold);
+    font-size: 1.35rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .footer-tagline {
+    font-size: 0.9rem;
+    color: rgba(250, 248, 242, 0.7);
+    line-height: 1.6;
+    max-width: 320px;
+    margin-bottom: 1.25rem;
+  }
+
+  .footer-office-info {
+    border-top: 1px solid rgba(212, 182, 126, 0.25);
+    padding-top: 1rem;
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .footer-office-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: rgba(250, 248, 242, 0.9);
+    line-height: 1.4;
+  }
+
+  .footer-office-line svg {
+    color: var(--color-gold);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .footer-meta-line {
+    font-size: 0.75rem;
+    color: var(--color-gold);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .footer-about-link {
+    font-size: 0.85rem;
+    color: #D4B67E;
+    text-decoration: none;
+    font-weight: 600;
+    margin-top: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: color var(--transition-fast), transform var(--transition-fast);
+  }
+
+  .footer-about-link:hover {
+    color: #FFFFFF;
+    transform: translateX(3px);
+  }
+
+  .footer-heading {
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--color-gold);
+    margin-bottom: 1.25rem;
+  }
+
+  .footer-links {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .footer-links a {
+    color: rgba(250, 248, 242, 0.8);
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .footer-links a:hover {
+    color: var(--color-gold);
+  }
+
+  .planning-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    color: var(--color-gold);
+    background: rgba(187, 154, 96, 0.12);
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+  }
+
+  .footer-disclaimer {
+    border-top: 1px solid rgba(187, 154, 96, 0.2);
+    padding-top: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  .footer-disclaimer p {
+    font-size: 0.8rem;
+    color: rgba(250, 248, 242, 0.6);
+    line-height: 1.6;
+  }
+
+  .footer-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: rgba(250, 248, 242, 0.5);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    padding-top: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .footer-bottom {
+      flex-direction: row;
+    }
+  }
+
+  .footer-bottom-links {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .footer-bottom-links a {
+    color: rgba(250, 248, 242, 0.6);
+  }
+  .footer-bottom-links a:hover {
+    color: var(--color-gold);
+  }
+</style>

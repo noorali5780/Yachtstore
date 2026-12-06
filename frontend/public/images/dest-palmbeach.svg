@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="800" height="500" fill="#10243B"/>
+  <!-- Clematis Street downtown waterfront -->
+  <path d="M0 330 C 200 310 600 350 800 320 L800 500 L0 500 Z" fill="#15293F"/>
+  <!-- Clematis Street pier & town dock -->
+  <line x1="220" y1="320" x2="320" y2="360" stroke="#BB9A60" stroke-width="6" stroke-linecap="round" opacity="0.7"/>
+  <!-- Downtown historic buildings & clocktower -->
+  <rect x="80" y="190" width="50" height="130" fill="#182B42"/>
+  <rect x="145" y="160" width="40" height="160" fill="#1D334E"/>
+  <!-- Clocktower triangle top -->
+  <polygon points="145,160 165,130 185,160" fill="#BB9A60" opacity="0.8"/>
+  <!-- Catamaran / family cruiser -->
+  <path d="M420 380 L620 380 L650 360 L600 400 L440 400 Z" fill="#BB9A60"/>
+  <path d="M460 340 L580 340 L600 380 L440 380 Z" fill="#FAF8F2"/>
+  <text x="40" y="70" fill="#BB9A60" font-family="sans-serif" font-size="12" font-weight="600" letter-spacing="2">WEST PALM BEACH, FLORIDA</text>
+  <text x="40" y="105" fill="#FAF8F2" font-family="serif" font-size="24" font-weight="600">Downtown Clematis Waterfront</text>
+  <text x="40" y="132" fill="#FAF8F2" font-family="sans-serif" font-size="12" opacity="0.7">Intracoastal calm • Family getaways & relaxed luxury</text>
+</svg>

@@ -1,0 +1,735 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRoleName {
+  SUPER_ADMIN
+  MANAGER
+  OPERATOR
+}
+
+enum CustomerStatus {
+  ACTIVE
+  VIP
+  SUSPENDED
+}
+
+enum CharterStyle {
+  DAY
+  OVERNIGHT
+}
+
+enum BookingStatus {
+  ENQUIRY
+  PENDING
+  APPROVED
+  CONFIRMED
+  COMPLETED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum PricingStatus {
+  ESTIMATED
+  QUOTE_REQUIRED
+}
+
+enum PaymentPlaceholderStatus {
+  NOT_REQUIRED
+  AWAITING_PROVIDER
+  PENDING_INVOICE
+  PENDING
+  REQUIRES_ACTION
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  REQUIRES_ACTION
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum PricingRuleType {
+  SEASONAL
+  WEEKEND
+  DURATION_DISCOUNT
+  GUEST_SURCHARGE
+  TAX_FEE
+  CUSTOM_DISCOUNT
+}
+
+enum ServicePricingUnit {
+  FLAT
+  PER_DAY
+  PER_GUEST
+}
+
+enum AvailabilityBlockType {
+  UNAVAILABLE
+  BLACKOUT
+  HOLD
+}
+
+enum NotificationType {
+  ENQUIRY_RECEIVED
+  ADMIN_ALERT
+  BOOKING_APPROVED
+  BOOKING_REJECTED
+  BOOKING_CONFIRMED
+  BOOKING_CANCELLED
+  RESERVATION_UPDATED
+  PAYMENT_RECEIPT
+  REFUND_ISSUED
+  RECONCILIATION_ALERT
+  OTP_REGISTRATION
+  OTP_LOGIN
+  OTP_LINK_IDENTITY
+  PASSWORD_RESET
+  PASSWORD_CHANGED
+  SECURITY_ALERT
+}
+
+enum AuthProvider {
+  EMAIL
+  GOOGLE
+  APPLE
+}
+
+enum OtpChallengePurpose {
+  REGISTER_VERIFY
+  LOGIN_VERIFY
+  LINK_IDENTITY
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        AdminRoleName    @unique
+  description String
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  users       AdminUser[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique
+  description String
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model AdminUser {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  email               String                 @unique
+  username            String                 @unique
+  fullName            String                 @map("full_name")
+  passwordHash        String                 @map("password_hash")
+  roleId              String                 @map("role_id") @db.Uuid
+  isActive            Boolean                @default(true) @map("is_active")
+  lastLoginAt         DateTime?              @map("last_login_at")
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+  role                Role                   @relation(fields: [roleId], references: [id])
+  sessions            AdminSession[]
+  auditLogs           AuditLog[]
+  bookingStatusEvents BookingStatusHistory[]
+  availabilityBlocks  AvailabilityBlock[]
+  maintenancePeriods  MaintenancePeriod[]
+  initiatedRefunds    PaymentRefund[]
+
+  @@index([roleId])
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id          String    @id @default(uuid()) @db.Uuid
+  adminUserId String    @map("admin_user_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash")
+  csrfToken   String    @map("csrf_token")
+  ipAddress   String?   @map("ip_address")
+  userAgent   String?   @map("user_agent")
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model Customer {
+  id                  String               @id @default(uuid()) @db.Uuid
+  fullName            String               @map("full_name")
+  username            String?              @unique
+  email               String               @unique
+  phone               String               @default("")
+  passwordHash        String?              @map("password_hash")
+  emailVerified       Boolean              @default(false) @map("email_verified")
+  emailVerifiedAt     DateTime?            @map("email_verified_at")
+  isPrivateRelayEmail Boolean              @default(false) @map("is_private_relay_email")
+  accountStatus       CustomerStatus       @default(ACTIVE) @map("account_status")
+  adminNotes          String?              @map("admin_notes")
+  lastLoginAt         DateTime?            @map("last_login_at")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  bookings            Booking[]
+  payments            Payment[]
+  sessions            CustomerSession[]
+  identities          CustomerIdentity[]
+  otpChallenges       EmailOtpChallenge[]
+  passwordResetTokens PasswordResetToken[]
+
+  @@index([email])
+  @@map("customers")
+}
+
+model CustomerIdentity {
+  id              String       @id @default(uuid()) @db.Uuid
+  customerId      String       @map("customer_id") @db.Uuid
+  provider        AuthProvider
+  providerSubject String       @map("provider_subject")
+  providerEmail   String?      @map("provider_email")
+  emailVerified   Boolean      @default(false) @map("email_verified")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  customer        Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerSubject])
+  @@unique([customerId, provider])
+  @@index([customerId])
+  @@map("customer_identities")
+}
+
+model EmailOtpChallenge {
+  id                String              @id @default(uuid()) @db.Uuid
+  customerId        String              @map("customer_id") @db.Uuid
+  purpose           OtpChallengePurpose
+  codeHash          String              @map("code_hash")
+  pendingData       Json?               @map("pending_data")
+  redirectPath      String?             @map("redirect_path")
+  attempts          Int                 @default(0)
+  maxAttempts       Int                 @default(5) @map("max_attempts")
+  expiresAt         DateTime            @map("expires_at")
+  resendAvailableAt DateTime            @map("resend_available_at")
+  consumedAt        DateTime?           @map("consumed_at")
+  invalidatedAt     DateTime?           @map("invalidated_at")
+  ipAddress         String?             @map("ip_address")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  customer          Customer            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, purpose, createdAt])
+  @@index([expiresAt])
+  @@map("email_otp_challenges")
+}
+
+model PasswordResetToken {
+  id            String    @id @default(uuid()) @db.Uuid
+  customerId    String    @map("customer_id") @db.Uuid
+  tokenHash     String    @unique @map("token_hash")
+  expiresAt     DateTime  @map("expires_at")
+  consumedAt    DateTime? @map("consumed_at")
+  invalidatedAt DateTime? @map("invalidated_at")
+  ipAddress     String?   @map("ip_address")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  customer      Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model OAuthStateChallenge {
+  id           String       @id @default(uuid()) @db.Uuid
+  provider     AuthProvider
+  stateHash    String       @unique @map("state_hash")
+  nonceHash    String       @map("nonce_hash")
+  codeVerifier String?      @map("code_verifier")
+  redirectPath String?      @map("redirect_path")
+  expiresAt    DateTime     @map("expires_at")
+  consumedAt   DateTime?    @map("consumed_at")
+  ipAddress    String?      @map("ip_address")
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("oauth_state_challenges")
+}
+
+model CustomerSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  customerId String    @map("customer_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  csrfToken  String    @map("csrf_token")
+  ipAddress  String?   @map("ip_address")
+  userAgent  String?   @map("user_agent")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([expiresAt])
+  @@map("customer_sessions")
+}
+
+model YachtCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique
+  name        String   @unique
+  description String?
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  yachts      Yacht[]
+
+  @@map("yacht_categories")
+}
+
+model Yacht {
+  id                   String              @id @default(uuid()) @db.Uuid
+  slug                 String              @unique
+  name                 String
+  categoryId           String              @map("category_id") @db.Uuid
+  description          String
+  berthNotes           String?             @map("berth_notes")
+  baseBerths           Int                 @default(2) @map("base_berths")
+  maxBerths            Int                 @default(2) @map("max_berths")
+  maxDayGuests         Int?                @map("max_day_guests")
+  dayHireEst           Int?                @map("day_hire_est")
+  overnightHireEst     Int?                @map("overnight_hire_est")
+  published3DayBase    Int?                @map("published_3day_base")
+  minCharterDays       Int                 @default(3) @map("min_charter_days")
+  lengthFt             Decimal?            @map("length_ft") @db.Decimal(6, 2)
+  builder              String?
+  cabins               Int?
+  crewCount            Int?                @map("crew_count")
+  features             String[]
+  specUrl              String?             @map("spec_url")
+  additionalSpecUrl    String?             @map("additional_spec_url")
+  dayQuoteIds          String?             @map("day_quote_ids")
+  overnightQuoteIds    String?             @map("overnight_quote_ids")
+  marketBenchmark      String?             @map("market_benchmark")
+  familyOvernightFit   String?             @map("family_overnight_fit")
+  sixGuestOvernightFit String?             @map("six_guest_overnight_fit")
+  isFeatured           Boolean             @default(false) @map("is_featured")
+  isVisible            Boolean             @default(true) @map("is_visible")
+  isArchived           Boolean             @default(false) @map("is_archived")
+  sortOrder            Int                 @default(0) @map("sort_order")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+  category             YachtCategory       @relation(fields: [categoryId], references: [id])
+  images               YachtImage[]
+  amenities            YachtAmenity[]
+  destinations         YachtDestination[]
+  bookings             Booking[]
+  availabilityBlocks   AvailabilityBlock[]
+  maintenancePeriods   MaintenancePeriod[]
+  pricingRules         PricingRule[]
+
+  @@index([categoryId])
+  @@index([isVisible, isArchived])
+  @@index([isFeatured])
+  @@map("yachts")
+}
+
+model YachtImage {
+  id           String   @id @default(uuid()) @db.Uuid
+  yachtId      String   @map("yacht_id") @db.Uuid
+  url          String
+  caption      String?
+  altText      String?  @map("alt_text")
+  sortOrder    Int      @default(0) @map("sort_order")
+  isPrimary    Boolean  @default(false) @map("is_primary")
+  storageKey   String?  @map("storage_key")
+  mimeType     String?  @map("mime_type")
+  sizeBytes    Int?     @map("size_bytes")
+  sourceStatus String?  @map("source_status")
+  createdAt    DateTime @default(now()) @map("created_at")
+  yacht        Yacht    @relation(fields: [yachtId], references: [id], onDelete: Cascade)
+
+  @@index([yachtId, sortOrder])
+  @@map("yacht_images")
+}
+
+model Amenity {
+  id        String         @id @default(uuid()) @db.Uuid
+  slug      String         @unique
+  name      String         @unique
+  category  String?
+  createdAt DateTime       @default(now()) @map("created_at")
+  yachts    YachtAmenity[]
+
+  @@map("amenities")
+}
+
+model YachtAmenity {
+  yachtId   String  @map("yacht_id") @db.Uuid
+  amenityId String  @map("amenity_id") @db.Uuid
+  yacht     Yacht   @relation(fields: [yachtId], references: [id], onDelete: Cascade)
+  amenity   Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([yachtId, amenityId])
+  @@map("yacht_amenities")
+}
+
+model Destination {
+  id              String             @id @default(uuid()) @db.Uuid
+  slug            String             @unique
+  name            String             @unique
+  displayName     String             @map("display_name")
+  waterfrontFocus String             @map("waterfront_focus")
+  description     String
+  sampleItinerary Json?              @map("sample_itinerary")
+  isActive        Boolean            @default(true) @map("is_active")
+  sortOrder       Int                @default(0) @map("sort_order")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+  yachts          YachtDestination[]
+  bookings        Booking[]
+
+  @@map("destinations")
+}
+
+model YachtDestination {
+  yachtId       String      @map("yacht_id") @db.Uuid
+  destinationId String      @map("destination_id") @db.Uuid
+  marinaName    String?     @map("marina_name")
+  isHomePort    Boolean     @default(false) @map("is_home_port")
+  yacht         Yacht       @relation(fields: [yachtId], references: [id], onDelete: Cascade)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@id([yachtId, destinationId])
+  @@map("yacht_destinations")
+}
+
+model PricingRule {
+  id              String          @id @default(uuid()) @db.Uuid
+  name            String
+  ruleType        PricingRuleType @map("rule_type")
+  yachtId         String?         @map("yacht_id") @db.Uuid
+  startDate       DateTime?       @map("start_date") @db.Date
+  endDate         DateTime?       @map("end_date") @db.Date
+  daysOfWeek      Int[]           @map("days_of_week")
+  minDays         Int?            @map("min_days")
+  maxDays         Int?            @map("max_days")
+  minGuests       Int?            @map("min_guests")
+  percentageDelta Decimal?        @map("percentage_delta") @db.Decimal(6, 2)
+  flatDeltaCents  Int?            @map("flat_delta_cents")
+  priority        Int             @default(100)
+  isActive        Boolean         @default(true) @map("is_active")
+  notes           String?
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  yacht           Yacht?          @relation(fields: [yachtId], references: [id], onDelete: Cascade)
+
+  @@index([isActive, ruleType])
+  @@index([yachtId])
+  @@map("pricing_rules")
+}
+
+model AdditionalService {
+  id              String             @id @default(uuid()) @db.Uuid
+  slug            String             @unique
+  name            String
+  description     String
+  priceCents      Int                @map("price_cents")
+  pricingUnit     ServicePricingUnit @default(FLAT) @map("pricing_unit")
+  isActive        Boolean            @default(true) @map("is_active")
+  sortOrder       Int                @default(0) @map("sort_order")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+  bookingServices BookingService[]
+
+  @@map("additional_services")
+}
+
+model Booking {
+  id                      String                   @id @default(uuid()) @db.Uuid
+  referenceCode           String                   @unique @map("reference_code")
+  checkoutGroupId         String?                  @map("checkout_group_id") @db.Uuid
+  cartItemId              String?                  @map("cart_item_id")
+  paymentId               String?                  @map("payment_id") @db.Uuid
+  customerId              String                   @map("customer_id") @db.Uuid
+  yachtId                 String                   @map("yacht_id") @db.Uuid
+  destinationId           String                   @map("destination_id") @db.Uuid
+  startDate               DateTime                 @map("start_date") @db.Date
+  endDate                 DateTime                 @map("end_date") @db.Date
+  durationDays            Int                      @map("duration_days")
+  departureTime           String                   @map("departure_time")
+  returnTime              String                   @map("return_time")
+  adults                  Int
+  children                Int                      @default(0)
+  totalGuests             Int                      @map("total_guests")
+  charterStyle            CharterStyle             @map("charter_style")
+  occasion                String?
+  specialRequests         String?                  @map("special_requests")
+  internalNotes           String?                  @map("internal_notes")
+  status                  BookingStatus            @default(ENQUIRY)
+  holdExpiresAt           DateTime?                @map("hold_expires_at")
+  pricingStatus           PricingStatus            @map("pricing_status")
+  pricingStatusReason     String?                  @map("pricing_status_reason")
+  baseRateCents           Int                      @default(0) @map("base_rate_cents")
+  extrasCents             Int                      @default(0) @map("extras_cents")
+  seasonalAdjustmentCents Int                      @default(0) @map("seasonal_adjustment_cents")
+  weekendAdjustmentCents  Int                      @default(0) @map("weekend_adjustment_cents")
+  guestSurchargeCents     Int                      @default(0) @map("guest_surcharge_cents")
+  discountCents           Int                      @default(0) @map("discount_cents")
+  taxCents                Int                      @default(0) @map("tax_cents")
+  totalCents              Int                      @default(0) @map("total_cents")
+  amountPaidCents         Int                      @default(0) @map("amount_paid_cents")
+  amountRefundedCents     Int                      @default(0) @map("amount_refunded_cents")
+  currency                String                   @default("USD")
+  pricingBreakdown        Json                     @map("pricing_breakdown")
+  billingDetails          Json?                    @map("billing_details")
+  termsAcceptedAt         DateTime?                @map("terms_accepted_at")
+  paymentStatus           PaymentPlaceholderStatus @default(AWAITING_PROVIDER) @map("payment_status")
+  paymentProviderRef      String?                  @map("payment_provider_ref")
+  paidAt                  DateTime?                @map("paid_at")
+  cancelledAt             DateTime?                @map("cancelled_at")
+  idempotencyKey          String?                  @unique @map("idempotency_key")
+  createdAt               DateTime                 @default(now()) @map("created_at")
+  updatedAt               DateTime                 @updatedAt @map("updated_at")
+  customer                Customer                 @relation(fields: [customerId], references: [id])
+  yacht                   Yacht                    @relation(fields: [yachtId], references: [id])
+  destination             Destination              @relation(fields: [destinationId], references: [id])
+  payment                 Payment?                 @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  services                BookingService[]
+  statusHistory           BookingStatusHistory[]
+  notifications           Notification[]
+
+  @@index([yachtId, startDate, endDate, status])
+  @@index([customerId])
+  @@index([status, createdAt])
+  @@index([status, holdExpiresAt])
+  @@index([checkoutGroupId])
+  @@index([paymentId])
+  @@map("bookings")
+}
+
+model Payment {
+  id                     String               @id @default(uuid()) @db.Uuid
+  checkoutReference      String               @unique @map("checkout_reference")
+  customerId             String               @map("customer_id") @db.Uuid
+  stripePaymentIntentId  String               @unique @map("stripe_payment_intent_id")
+  stripeCustomerId       String?              @map("stripe_customer_id")
+  stripeLatestChargeId   String?              @map("stripe_latest_charge_id")
+  paymentMethodBrand     String?              @map("payment_method_brand")
+  paymentMethodLast4     String?              @map("payment_method_last4")
+  amountCents            Int                  @map("amount_cents")
+  amountReceivedCents    Int                  @default(0) @map("amount_received_cents")
+  amountRefundedCents    Int                  @default(0) @map("amount_refunded_cents")
+  currency               String               @default("USD")
+  status                 PaymentStatus        @default(PENDING)
+  cartFingerprint        String               @map("cart_fingerprint")
+  idempotencyKey         String               @unique @map("idempotency_key")
+  failureCode            String?              @map("failure_code")
+  failureMessage         String?              @map("failure_message")
+  reconciliationRequired Boolean              @default(false) @map("reconciliation_required")
+  reconciliationReason   String?              @map("reconciliation_reason")
+  receiptSentAt          DateTime?            @map("receipt_sent_at")
+  paidAt                 DateTime?            @map("paid_at")
+  cancelledAt            DateTime?            @map("cancelled_at")
+  expiresAt              DateTime             @map("expires_at")
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
+  customer               Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  bookings               Booking[]
+  refunds                PaymentRefund[]
+  webhookEvents          StripeWebhookEvent[]
+
+  @@index([customerId, createdAt])
+  @@index([status, expiresAt])
+  @@index([reconciliationRequired])
+  @@map("payments")
+}
+
+model PaymentRefund {
+  id                 String       @id @default(uuid()) @db.Uuid
+  paymentId          String       @map("payment_id") @db.Uuid
+  stripeRefundId     String       @unique @map("stripe_refund_id")
+  amountCents        Int          @map("amount_cents")
+  currency           String       @default("USD")
+  status             RefundStatus @default(PENDING)
+  reason             String?
+  initiatedByAdminId String?      @map("initiated_by_admin_id") @db.Uuid
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+  payment            Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  initiatedByAdmin   AdminUser?   @relation(fields: [initiatedByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([paymentId, createdAt])
+  @@map("payment_refunds")
+}
+
+model StripeWebhookEvent {
+  id             String    @id @default(uuid()) @db.Uuid
+  stripeEventId  String    @unique @map("stripe_event_id")
+  eventType      String    @map("event_type")
+  livemode       Boolean   @default(false)
+  paymentId      String?   @map("payment_id") @db.Uuid
+  stripeObjectId String?   @map("stripe_object_id")
+  status         String    @default("PROCESSED")
+  errorMessage   String?   @map("error_message")
+  processedAt    DateTime? @map("processed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  payment        Payment?  @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@index([paymentId])
+  @@index([eventType, createdAt])
+  @@map("stripe_webhook_events")
+}
+
+model BookingService {
+  id                  String            @id @default(uuid()) @db.Uuid
+  bookingId           String            @map("booking_id") @db.Uuid
+  serviceId           String            @map("service_id") @db.Uuid
+  serviceNameSnapshot String            @map("service_name_snapshot")
+  quantity            Int               @default(1)
+  unitPriceCents      Int               @map("unit_price_cents")
+  totalCents          Int               @map("total_cents")
+  booking             Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  service             AdditionalService @relation(fields: [serviceId], references: [id])
+
+  @@index([bookingId])
+  @@map("booking_services")
+}
+
+model BookingStatusHistory {
+  id               String         @id @default(uuid()) @db.Uuid
+  bookingId        String         @map("booking_id") @db.Uuid
+  fromStatus       BookingStatus? @map("from_status")
+  toStatus         BookingStatus  @map("to_status")
+  changedByAdminId String?        @map("changed_by_admin_id") @db.Uuid
+  reason           String?
+  createdAt        DateTime       @default(now()) @map("created_at")
+  booking          Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  changedByAdmin   AdminUser?     @relation(fields: [changedByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId, createdAt])
+  @@map("booking_status_history")
+}
+
+model AvailabilityBlock {
+  id               String                @id @default(uuid()) @db.Uuid
+  yachtId          String                @map("yacht_id") @db.Uuid
+  startDate        DateTime              @map("start_date") @db.Date
+  endDate          DateTime              @map("end_date") @db.Date
+  blockType        AvailabilityBlockType @default(UNAVAILABLE) @map("block_type")
+  reason           String?
+  createdByAdminId String?               @map("created_by_admin_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+  yacht            Yacht                 @relation(fields: [yachtId], references: [id], onDelete: Cascade)
+  createdByAdmin   AdminUser?            @relation(fields: [createdByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([yachtId, startDate, endDate])
+  @@map("availability_blocks")
+}
+
+model MaintenancePeriod {
+  id               String     @id @default(uuid()) @db.Uuid
+  yachtId          String     @map("yacht_id") @db.Uuid
+  startDate        DateTime   @map("start_date") @db.Date
+  endDate          DateTime   @map("end_date") @db.Date
+  title            String
+  notes            String?
+  createdByAdminId String?    @map("created_by_admin_id") @db.Uuid
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+  yacht            Yacht      @relation(fields: [yachtId], references: [id], onDelete: Cascade)
+  createdByAdmin   AdminUser? @relation(fields: [createdByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([yachtId, startDate, endDate])
+  @@map("maintenance_periods")
+}
+
+model Notification {
+  id                String             @id @default(uuid()) @db.Uuid
+  bookingId         String?            @map("booking_id") @db.Uuid
+  recipientEmail    String             @map("recipient_email")
+  notificationType  NotificationType   @map("notification_type")
+  subject           String
+  bodyPreview       String?            @map("body_preview")
+  status            NotificationStatus @default(PENDING)
+  providerMessageId String?            @map("provider_message_id")
+  errorMessage      String?            @map("error_message")
+  attempts          Int                @default(0)
+  sentAt            DateTime?          @map("sent_at")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  booking           Booking?           @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+  @@index([status, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id          String     @id @default(uuid()) @db.Uuid
+  adminUserId String?    @map("admin_user_id") @db.Uuid
+  action      String
+  entityType  String     @map("entity_type")
+  entityId    String?    @map("entity_id")
+  metadata    Json?
+  ipAddress   String?    @map("ip_address")
+  userAgent   String?    @map("user_agent")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([adminUserId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model AppSetting {
+  key              String   @id
+  value            Json
+  description      String?
+  updatedByAdminId String?  @map("updated_by_admin_id") @db.Uuid
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}

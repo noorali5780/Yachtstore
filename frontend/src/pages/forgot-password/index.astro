@@ -1,0 +1,251 @@
+---
+// src/pages/forgot-password/index.astro — Beast YATCH Password Recovery & Reset Page
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/auth.css';
+---
+
+<Layout
+  title="Password Recovery • Beast YATCH"
+  description="Recover your Beast YATCH account password securely via email verification."
+>
+  <section class="auth-page-section">
+    <div class="container auth-container">
+      <div class="auth-card anim-scale">
+        <div class="auth-logo-header">
+          <a href="/" class="auth-logo-link" aria-label="Return to Beast YATCH homepage">
+            <img
+              src="/logos/logo-header.png"
+              alt="Beast YATCH Logo"
+              width="60"
+              height="60"
+              class="auth-logo-img"
+            />
+          </a>
+          <span class="eyebrow" style="margin-bottom: 0.25rem;">Account Recovery</span>
+          <h1 class="auth-main-title" id="recovery-heading">Forgot Password</h1>
+          <p class="auth-subtitle" id="recovery-subtitle">
+            Enter your registered email address and we will send a secure password recovery link.
+          </p>
+        </div>
+
+        <!-- Step 1: Request Password Recovery Link -->
+        <form id="forgot-request-form" class="auth-form" autocomplete="on">
+          <div id="forgot-error" class="alert alert-error" style="display: none;"></div>
+          <div id="forgot-success" class="alert alert-success" style="display: none;"></div>
+
+          <div class="form-group">
+            <label for="forgot-email" class="form-label">Registered Email Address *</label>
+            <input
+              type="email"
+              id="forgot-email"
+              class="form-control"
+              placeholder="morgan@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <button type="submit" id="forgot-submit-btn" class="btn btn-gold btn-block">
+            Send Recovery Link &rarr;
+          </button>
+        </form>
+
+        <!-- Step 2: Set New Password (shown when ?token=... is present) -->
+        <form id="reset-password-form" class="auth-form" style="display: none;" autocomplete="off">
+          <div id="reset-error" class="alert alert-error" style="display: none;"></div>
+          <div id="reset-success" class="alert alert-success" style="display: none;"></div>
+
+          <div class="form-group">
+            <label for="reset-password" class="form-label">New Password *</label>
+            <div class="password-input-wrap">
+              <input
+                type="password"
+                id="reset-password"
+                class="form-control"
+                placeholder="Minimum 8 characters"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              />
+              <button
+                type="button"
+                class="toggle-pw-btn"
+                data-target="reset-password"
+                aria-label="Show or hide new password"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reset-confirm" class="form-label">Confirm New Password *</label>
+            <div class="password-input-wrap">
+              <input
+                type="password"
+                id="reset-confirm"
+                class="form-control"
+                placeholder="Repeat new password"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              />
+              <button
+                type="button"
+                class="toggle-pw-btn"
+                data-target="reset-confirm"
+                aria-label="Show or hide confirm password"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="reset-submit-btn" class="btn btn-gold btn-block">
+            Save New Password &rarr;
+          </button>
+        </form>
+
+        <p class="auth-switch-prompt">
+          Remembered your password? <a href="/login/">Return to Sign In</a>
+        </p>
+
+        <div class="auth-card-footer">
+          <a href="/fleet/">&larr; Back to Charter Fleet</a>
+          <span>&bull;</span>
+          <a href="/cart/">Trip Cart</a>
+          <span>&bull;</span>
+          <a href="/terms/">Terms</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { apiFetch, setStoredCsrfToken } from '../../scripts/api';
+
+  const params = new URLSearchParams(window.location.search);
+  const resetToken = params.get('token')?.trim() || '';
+
+  const heading = document.getElementById('recovery-heading');
+  const subtitle = document.getElementById('recovery-subtitle');
+
+  const forgotForm = document.getElementById('forgot-request-form') as HTMLFormElement | null;
+  const forgotError = document.getElementById('forgot-error');
+  const forgotSuccess = document.getElementById('forgot-success');
+  const forgotBtn = document.getElementById('forgot-submit-btn') as HTMLButtonElement | null;
+
+  const resetForm = document.getElementById('reset-password-form') as HTMLFormElement | null;
+  const resetError = document.getElementById('reset-error');
+  const resetSuccess = document.getElementById('reset-success');
+  const resetBtn = document.getElementById('reset-submit-btn') as HTMLButtonElement | null;
+
+  if (resetToken) {
+    if (forgotForm) forgotForm.style.display = 'none';
+    if (resetForm) resetForm.style.display = 'flex';
+    if (heading) heading.textContent = 'Create New Password';
+    if (subtitle) {
+      subtitle.textContent =
+        'Choose a strong new password for your Beast YATCH account. Existing active sessions will be signed out.';
+    }
+  }
+
+  document.querySelectorAll('.toggle-pw-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-target');
+      const input = targetId ? (document.getElementById(targetId) as HTMLInputElement | null) : null;
+      if (!input) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Show';
+      }
+    });
+  });
+
+  forgotForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (forgotError) forgotError.style.display = 'none';
+    if (forgotSuccess) forgotSuccess.style.display = 'none';
+
+    const email = (document.getElementById('forgot-email') as HTMLInputElement)?.value.trim() || '';
+    if (!email) return;
+
+    if (forgotBtn) {
+      forgotBtn.disabled = true;
+      forgotBtn.textContent = 'Sending recovery email...';
+    }
+
+    try {
+      const res = await apiFetch<{ accepted?: boolean; sent?: boolean; message: string }>('/api/v1/auth/password/forgot', {
+        method: 'POST',
+        body: JSON.stringify({ email })
+      });
+
+      if (forgotSuccess) {
+        forgotSuccess.textContent = res.message;
+        forgotSuccess.style.display = 'block';
+      }
+      forgotForm.reset();
+    } catch (err: any) {
+      if (forgotError) {
+        forgotError.textContent = err?.message || 'Unable to process recovery request.';
+        forgotError.style.display = 'block';
+      }
+    } finally {
+      if (forgotBtn) {
+        forgotBtn.disabled = false;
+        forgotBtn.textContent = 'Send Recovery Link →';
+      }
+    }
+  });
+
+  resetForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (resetError) resetError.style.display = 'none';
+    if (resetSuccess) resetSuccess.style.display = 'none';
+
+    const password = (document.getElementById('reset-password') as HTMLInputElement)?.value || '';
+    const confirmPassword = (document.getElementById('reset-confirm') as HTMLInputElement)?.value || '';
+
+    if (password !== confirmPassword) {
+      if (resetError) {
+        resetError.textContent = 'Passwords do not match.';
+        resetError.style.display = 'block';
+      }
+      return;
+    }
+
+    if (resetBtn) {
+      resetBtn.disabled = true;
+      resetBtn.textContent = 'Updating password...';
+    }
+
+    try {
+      await apiFetch<{ reset: boolean; message: string }>('/api/v1/auth/password/reset', {
+        method: 'POST',
+        body: JSON.stringify({
+          token: resetToken,
+          password,
+          confirmPassword
+        })
+      });
+
+      setStoredCsrfToken(null);
+      window.location.href = '/login/?reset=success';
+    } catch (err: any) {
+      if (resetError) {
+        resetError.textContent = err?.message || 'Invalid or expired password recovery link.';
+        resetError.style.display = 'block';
+      }
+    } finally {
+      if (resetBtn) {
+        resetBtn.disabled = false;
+        resetBtn.textContent = 'Save New Password →';
+      }
+    }
+  });
+</script>

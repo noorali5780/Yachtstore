@@ -1,0 +1,1468 @@
+---
+// fleet/[slug].astro
+import Layout from '../../layouts/Layout.astro';
+import vesselsData from '../../data/vessels.json';
+
+export async function getStaticPaths() {
+  return vesselsData.map(vessel => ({
+    params: { slug: vessel.slug },
+    props: { vessel }
+  }));
+}
+
+const { vessel } = Astro.props;
+
+const images = vessel.images && vessel.images.length === 3 
+  ? vessel.images 
+  : [`/catalog/${vessel.slug}/1.webp`, `/catalog/${vessel.slug}/2.webp`, `/catalog/${vessel.slug}/3.webp`];
+
+const imageCaptions = [
+  'Exterior Profile (Starboard Elevation)',
+  'Deck & Cockpit Area',
+  'Interior & Berth Accommodations'
+];
+
+const defaultEstimate = vessel.dayHireEst 
+  ? `$${(vessel.dayHireEst * 3).toLocaleString()}` 
+  : (vessel.published3DayBase 
+      ? `$${vessel.published3DayBase.toLocaleString()}` 
+      : (vessel.overnightHireEst 
+          ? `$${(vessel.overnightHireEst * 3).toLocaleString()}` 
+          : 'Request a quote'));
+
+const defaultRateBasis = vessel.dayHireEst 
+  ? 'Whole-vessel day rate' 
+  : (vessel.overnightHireEst ? 'Overnight continuous hire' : 'Whole-vessel day rate');
+---
+
+<Layout 
+  title={`${vessel.name} • Luxury Yacht Charter | Beast YATCH`} 
+  description={`Charter the ${vessel.name} in South Florida. ${vessel.baseBerths} base berths, ${vessel.category}, transparent planning rates with 3-day minimum.`}
+>
+  <!-- Breadcrumb -->
+  <div class="breadcrumb-bar">
+    <div class="container breadcrumb-nav-wrap">
+      <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+        <ol class="breadcrumb-list">
+          <li><a href="/">Home</a></li>
+          <li><span class="bc-sep">/</span></li>
+          <li><a href="/fleet/">Fleet</a></li>
+          <li><span class="bc-sep">/</span></li>
+          <li><span aria-current="page">{vessel.name}</span></li>
+        </ol>
+      </nav>
+      <a href="/fleet/" class="btn btn-outline btn-sm breadcrumb-back-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Back to Fleet</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="container section">
+    <div class="vessel-detail-grid">
+      <!-- Left Column: Gallery & Specifications -->
+      <div class="vessel-main">
+        <div class="vessel-header-block">
+          <div class="vessel-tag-row">
+            <span class="badge badge-navy">{vessel.category}</span>
+          </div>
+          <h1 class="vessel-title">{vessel.name}</h1>
+          <p class="vessel-subline">
+            {vessel.baseBerths} base berths {vessel.maxBerths > vessel.baseBerths ? `(up to ${vessel.maxBerths} layout max)` : ''} • Planning rates in USD
+          </p>
+        </div>
+
+        <!-- 3-Photo Interactive Gallery -->
+        <div class="vessel-gallery" aria-label="Vessel photo gallery">
+          <div class="main-image-container">
+            <img 
+              id="gallery-main-img" 
+              src={images[0]} 
+              alt={`${vessel.name} - ${imageCaptions[0]}`} 
+              width="800" 
+              height="600" 
+              class="gallery-main-img" 
+              onerror={`this.onerror=null; this.src='/catalog/${vessel.slug}/1.svg';`}
+            />
+            <button type="button" id="open-lightbox-btn" class="lightbox-trigger" aria-label="View enlarged image gallery">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+              <span>Enlarge Gallery</span>
+            </button>
+            <div class="image-caption" id="main-caption">{imageCaptions[0]}</div>
+          </div>
+
+          <!-- Thumbnails -->
+          <div class="gallery-thumbs" role="tablist" aria-label="Gallery thumbnails">
+            {images.map((img, idx) => (
+              <button 
+                type="button" 
+                class={`thumb-btn ${idx === 0 ? 'active' : ''}`} 
+                data-index={idx}
+                data-src={img}
+                data-caption={imageCaptions[idx]}
+                aria-label={`Show ${imageCaptions[idx]}`}
+              >
+                <img 
+                  src={img} 
+                  alt={`Thumbnail ${idx + 1}`} 
+                  width="200" 
+                  height="150" 
+                  class="thumb-img" 
+                  onerror={`this.onerror=null; this.src='/catalog/${vessel.slug}/${idx + 1}.svg';`}
+                />
+                <span class="thumb-label">Photo {idx + 1}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <!-- Yacht Description & Specifications -->
+        <div class="specs-block">
+          <h2 class="specs-title">About the {vessel.name}</h2>
+          {vessel.description && (
+            <div class="vessel-full-desc" set:html={vessel.description.replace(/\n/g, '</p><p class="vessel-full-desc">')} />
+          )}
+
+          <!-- Luxury Features Grid -->
+          {vessel.features && vessel.features.length > 0 && (
+            <div class="features-section">
+              <h3 class="specs-subtitle">Luxury Features</h3>
+              <div class="features-grid">
+                {vessel.features.map((feature: string) => (
+                  <div class="feature-item">
+                    <svg class="feature-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>{feature}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <h3 class="specs-subtitle">Charter Specifications</h3>
+          <div class="specs-grid">
+            <div class="spec-card">
+              <span class="spec-label">Vessel Category</span>
+              <span class="spec-value">{vessel.category}</span>
+            </div>
+            <div class="spec-card">
+              <span class="spec-label">Base Layout Berths</span>
+              <span class="spec-value">{vessel.baseBerths} berths</span>
+            </div>
+            <div class="spec-card">
+              <span class="spec-label">Max Layout Berths</span>
+              <span class="spec-value">{vessel.maxBerths} berths</span>
+            </div>
+            <div class="spec-card">
+              <span class="spec-label">Day Hire Estimate</span>
+              <span class="spec-value">
+                {vessel.dayHireEst ? `$${vessel.dayHireEst.toLocaleString()} / 8-hr day` : 'Request a quote'}
+              </span>
+            </div>
+            <div class="spec-card">
+              <span class="spec-label">Overnight Estimate</span>
+              <span class="spec-value">
+                {vessel.overnightHireEst ? `$${vessel.overnightHireEst.toLocaleString()} / 24-hr night` : 'Day hire only'}
+              </span>
+            </div>
+            <div class="spec-card">
+              <span class="spec-label">Charter Standard</span>
+              <span class="spec-value">3-Day Minimum Booking</span>
+            </div>
+          </div>
+
+          {vessel.published3DayBase && (
+            <div class="alert alert-info">
+              <strong>Published Reference Base:</strong> ${vessel.published3DayBase.toLocaleString()} for 3 continuous days. Standard third-party planning reference before listed expenses, fuel, crew gratuity, and dockage.
+            </div>
+          )}
+
+          {vessel.familyOvernightFit && (
+            <div class="fit-info-row">
+              <span class="fit-label">Family Overnight Fit:</span>
+              <span class="fit-value">{vessel.familyOvernightFit}</span>
+            </div>
+          )}
+
+          {vessel.sixGuestOvernightFit && (
+            <div class="fit-info-row">
+              <span class="fit-label">6-Guest Overnight Fit:</span>
+              <span class="fit-value">{vessel.sixGuestOvernightFit}</span>
+            </div>
+          )}
+
+          {vessel.berthNotes && (
+            <div class="notes-box">
+              <h3 class="notes-heading">Layout & Berth Architecture</h3>
+              <p class="notes-content">{vessel.berthNotes}</p>
+              {vessel.specUrl && (
+                <p class="spec-link-row">
+                  <a href={vessel.specUrl} target="_blank" rel="noopener noreferrer" class="external-spec-link">
+                    Manufacturer Technical Specification &rarr;
+                  </a>
+                </p>
+              )}
+              {vessel.additionalSpecUrl && (
+                <p class="spec-link-row">
+                  <a href={vessel.additionalSpecUrl} target="_blank" rel="noopener noreferrer" class="external-spec-link">
+                    Additional Specification Reference &rarr;
+                  </a>
+                </p>
+              )}
+            </div>
+          )}
+
+          {vessel.marketBenchmark && (
+            <div class="benchmark-box">
+              <h3 class="notes-heading">Market Evidence & Charter Benchmarks</h3>
+              <p class="benchmark-content">{vessel.marketBenchmark}</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <!-- Right Column: Interactive Trip Planner Form -->
+      <aside class="vessel-sidebar">
+        <!-- Quick Add to Cart -->
+        <div class="quick-add-box" id="quick-add-box">
+          <button
+            type="button"
+            id="detail-add-cart-btn"
+            class="btn btn-gold btn-block detail-quick-add"
+            data-vessel-slug={vessel.slug}
+            data-vessel-name={vessel.name}
+            data-vessel-category={vessel.category}
+            data-vessel-day-hire={vessel.dayHireEst || 0}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            <span id="detail-add-btn-text">Add {vessel.name} to Trip Cart</span>
+          </button>
+          <button
+            type="button"
+            id="detail-remove-cart-btn"
+            class="btn btn-outline btn-block"
+            style="display: none; color: var(--color-error); border-color: rgba(155, 44, 44, 0.4); margin-top: 0.5rem; justify-content: center; gap: 0.5rem;"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            <span>Remove from Trip Cart</span>
+          </button>
+          <p class="quick-add-note">Quick add with default 3-day Day Hire in Miami, or customize below.</p>
+        </div>
+
+        <div class="planner-box" id="vessel-planner-box">
+          <div class="planner-header">
+            <span class="planner-badge">Charter Planner</span>
+            <h2 class="planner-title">Plan This Yacht</h2>
+            <p class="planner-sub">Check capacity fit and calculate an estimated total in USD.</p>
+          </div>
+
+          <form id="vessel-booking-form" class="planner-form">
+            <!-- Planning Destination -->
+            <div class="form-group">
+              <label for="trip-dest" class="form-label">Planning Area</label>
+              <select id="trip-dest" class="form-control" required>
+                <option value="Miami, FL">Miami • Biscayne Bay</option>
+                <option value="Fort Lauderdale, FL">Fort Lauderdale • Las Olas</option>
+                <option value="West Palm Beach, FL">West Palm Beach • Clematis St</option>
+              </select>
+            </div>
+
+            <!-- Dates Row -->
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="trip-start" class="form-label">Start Date</label>
+                <input type="date" id="trip-start" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label for="trip-end" class="form-label">End Date</label>
+                <input type="date" id="trip-end" class="form-control" required />
+              </div>
+            </div>
+
+            <!-- Guests Row -->
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="trip-adults" class="form-label">Adults</label>
+                <input type="number" id="trip-adults" min="1" max="20" value="4" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label for="trip-children" class="form-label">Children</label>
+                <input type="number" id="trip-children" min="0" max="10" value="0" class="form-control" />
+                <span class="form-help">Children count toward party size</span>
+              </div>
+            </div>
+
+            <!-- Departure & Return Times Row -->
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="trip-departure-time" class="form-label">Departure Time</label>
+                <select id="trip-departure-time" class="form-control">
+                  <option value="09:00">09:00 AM (Standard)</option>
+                  <option value="10:00">10:00 AM</option>
+                  <option value="11:00">11:00 AM</option>
+                  <option value="12:00">12:00 PM</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="trip-return-time" class="form-label">Return Time</label>
+                <select id="trip-return-time" class="form-control">
+                  <option value="17:00">05:00 PM (Standard)</option>
+                  <option value="18:00">06:00 PM</option>
+                  <option value="19:00">07:00 PM</option>
+                  <option value="20:00">08:00 PM</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Charter Style -->
+            <div class="form-group">
+              <label for="trip-style" class="form-label">Charter Style</label>
+              <select id="trip-style" class="form-control">
+                <option value="day">Day Hire (8 hours/day, nights ashore)</option>
+                {vessel.overnightHireEst ? (
+                  <option value="overnight">Overnight Continuous Hire</option>
+                ) : (
+                  <option value="overnight" disabled>Overnight Hire (Day hire only for this model)</option>
+                )}
+              </select>
+            </div>
+
+            <!-- Live Backend Availability Status -->
+            <div id="availability-badge" class="calc-row" style="padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); background: var(--color-surface-subtle); margin-bottom: 0.5rem; font-weight: 600;">
+              <span>Availability:</span>
+              <span id="availability-status-text" style="color: var(--color-heading);">Checking calendar...</span>
+            </div>
+
+            <!-- Real-time calculation block -->
+            <div class="calculation-summary" id="calc-summary">
+              <div class="calc-row">
+                <span>Duration:</span>
+                <strong id="calc-duration">3 calendar days</strong>
+              </div>
+              <div class="calc-row">
+                <span>Party Size:</span>
+                <strong id="calc-party">4 guests</strong>
+              </div>
+              <div class="calc-row">
+                <span>Rate Basis:</span>
+                <span id="calc-basis">{defaultRateBasis}</span>
+              </div>
+              <div class="calc-divider"></div>
+              <div class="calc-total-row">
+                <span class="total-label">Estimated Vessel Total:</span>
+                <span class="total-price" id="calc-total">{defaultEstimate}</span>
+              </div>
+              <p class="calc-notes" id="calc-notes"></p>
+            </div>
+
+            <!-- Error message container -->
+            <div id="planner-error" class="alert alert-error" style="display: none;"></div>
+            
+            <!-- Success / Saved confirmation container -->
+            <div id="planner-success" class="alert alert-success" style="display: none;">
+              <strong>Saved to your trip cart!</strong> Availability and pricing calculated.
+              <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <a href="/cart/" class="btn btn-primary btn-sm">View in Trip Cart &rarr;</a>
+                <a href="/fleet/" class="btn btn-secondary btn-sm">Browse More Yachts</a>
+              </div>
+            </div>
+
+            <button type="submit" id="add-to-cart-btn" class="btn btn-gold btn-block">
+              Add to Trip Cart
+            </button>
+            <p class="planner-footer-notice">
+              A saved trip is an itinerary plan. Minimum booking is 3 calendar days.
+            </p>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox-modal" class="lightbox-modal" role="dialog" aria-modal="true" aria-label="Enlarged photo view" style="display: none;" hidden>
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <div class="lightbox-content">
+      <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Close enlarged view">&times;</button>
+      <div class="lightbox-image-wrap">
+        <img id="lightbox-img" src={images[0]} alt={`${vessel.name}`} class="lightbox-img" />
+      </div>
+      <div class="lightbox-footer">
+        <span id="lightbox-caption" class="lightbox-caption">{imageCaptions[0]}</span>
+        <div class="lightbox-controls">
+          <button type="button" id="lightbox-prev" class="btn btn-secondary btn-sm" aria-label="Previous view">&larr; Previous</button>
+          <span id="lightbox-counter" class="lightbox-counter">1 / 3</span>
+          <button type="button" id="lightbox-next" class="btn btn-secondary btn-sm" aria-label="Next view">Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .breadcrumb-bar {
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border-subtle);
+    padding: 0.75rem 0;
+    font-size: 0.85rem;
+  }
+
+  .breadcrumb-nav-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .breadcrumb-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .breadcrumb-list {
+    display: flex;
+    list-style: none;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .bc-sep {
+    color: var(--color-text-muted);
+  }
+
+  .vessel-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+
+  @media (min-width: 1024px) {
+    .vessel-detail-grid {
+      grid-template-columns: 1.6fr 1fr;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .vessel-detail-grid {
+      grid-template-columns: 1.8fr 1fr;
+      gap: 3.5rem;
+    }
+  }
+
+  .vessel-header-block {
+    margin-bottom: 1.5rem;
+  }
+
+  .vessel-tag-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .vessel-title {
+    font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+    margin-bottom: 0.25rem;
+  }
+
+  .vessel-subline {
+    font-size: 1rem;
+    color: var(--color-text-muted);
+  }
+
+  .vessel-gallery {
+    margin-bottom: 2.5rem;
+  }
+
+  .main-image-container {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background-color: var(--color-navy-surface);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-bottom: 1rem;
+    border: 1px solid var(--color-border-subtle);
+  }
+
+  .gallery-main-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .lightbox-trigger {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: rgba(16, 36, 59, 0.85);
+    color: var(--color-text-light);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: 0.4rem 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: background var(--transition-fast);
+  }
+  .lightbox-trigger:hover {
+    background: var(--color-gold);
+    color: #0C0E13;
+  }
+
+  .image-caption {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(180deg, transparent 0%, rgba(16, 36, 59, 0.9) 100%);
+    color: var(--color-text-light);
+    padding: 1.5rem 1rem 0.75rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .gallery-thumbs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+  }
+
+  .thumb-btn {
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--color-navy);
+    cursor: pointer;
+    padding: 0;
+    position: relative;
+    transition: border-color var(--transition-fast);
+  }
+
+  .thumb-btn.active {
+    border-color: var(--color-gold);
+  }
+
+  .thumb-img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    opacity: 0.85;
+  }
+  .thumb-btn.active .thumb-img {
+    opacity: 1;
+  }
+
+  .thumb-label {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    font-size: 0.7rem;
+    color: var(--color-text-light);
+    background: rgba(0,0,0,0.6);
+    padding: 1px 4px;
+    border-radius: 2px;
+  }
+
+  .specs-block {
+    border-top: 1px solid var(--color-border-subtle);
+    padding-top: 2rem;
+  }
+
+  .specs-title {
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .vessel-full-desc {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--color-ink);
+    margin-bottom: 1.75rem;
+    white-space: pre-line;
+  }
+
+  .specs-subtitle {
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .specs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .specs-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .spec-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .spec-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .spec-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--color-heading);
+  }
+
+  .notes-box {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .notes-heading {
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .notes-content {
+    font-size: 0.95rem;
+    color: var(--color-ink);
+    line-height: 1.5;
+  }
+
+  .features-section {
+    margin-bottom: 2rem;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .features-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .feature-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.95rem;
+    color: var(--color-ink);
+    padding: 0.5rem 0.75rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .feature-check {
+    color: var(--color-gold);
+    flex-shrink: 0;
+  }
+
+  .fit-info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.65rem 1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .fit-label {
+    font-weight: 600;
+    color: var(--color-heading);
+  }
+
+  .fit-value {
+    color: var(--color-ink);
+  }
+
+  .benchmark-box {
+    background: linear-gradient(135deg, rgba(16, 36, 59, 0.03) 0%, rgba(187, 154, 96, 0.08) 100%);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .benchmark-content {
+    font-size: 0.95rem;
+    color: var(--color-ink);
+    line-height: 1.55;
+    font-style: italic;
+  }
+
+  .spec-link-row {
+    margin-top: 0.75rem;
+  }
+  .external-spec-link {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-gold);
+  }
+
+  .vessel-sidebar {
+    position: relative;
+  }
+
+  .quick-add-box {
+    background: var(--color-navy);
+    border: 1px solid var(--color-gold);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+  }
+
+  .detail-quick-add {
+    font-size: 1rem;
+    padding: 0.85rem 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .detail-quick-add.in-cart {
+    background-color: var(--color-surface);
+    border-color: var(--color-surface);
+    color: var(--color-heading);
+    pointer-events: none;
+  }
+
+  .quick-add-note {
+    font-size: 0.75rem;
+    color: rgba(250, 248, 242, 0.65);
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .planner-box {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: 1.75rem;
+    position: sticky;
+    top: 96px;
+  }
+
+  .planner-header {
+    margin-bottom: 1.25rem;
+  }
+
+  .planner-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--color-gold);
+  }
+
+  .planner-title {
+    font-size: 1.4rem;
+    margin: 0.25rem 0;
+  }
+
+  .planner-sub {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .calculation-summary {
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    margin: 1.25rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .calc-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--color-ink);
+  }
+
+  .calc-divider {
+    height: 1px;
+    background: var(--color-border-subtle);
+    margin: 0.4rem 0;
+  }
+
+  .calc-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .total-label {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--color-heading);
+  }
+
+  .total-price {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--color-heading);
+  }
+
+  .calc-notes {
+    font-size: 0.8rem;
+    color: var(--color-gold-hover);
+    margin-top: 0.25rem;
+    line-height: 1.4;
+  }
+
+  .btn-block {
+    width: 100%;
+  }
+
+  .planner-footer-notice {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    text-align: center;
+    margin-top: 0.75rem;
+  }
+
+  .lightbox-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .lightbox-modal[hidden],
+  .lightbox-modal:not(.is-open) {
+    display: none !important;
+  }
+
+  .lightbox-modal.is-open {
+    display: flex !important;
+  }
+
+  .lightbox-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 22, 38, 0.9);
+    backdrop-filter: blur(8px);
+  }
+
+  .lightbox-content {
+    position: relative;
+    z-index: 2;
+    background: var(--color-surface);
+    border-radius: var(--radius-md);
+    max-width: min(1100px, 94vw);
+    width: 100%;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .lightbox-close {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    background: rgba(0,0,0,0.5);
+    color: var(--color-text-light);
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    cursor: pointer;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .lightbox-close:hover {
+    background: var(--color-gold);
+    color: #0C0E13;
+  }
+
+  .lightbox-image-wrap {
+    aspect-ratio: 4 / 3;
+    background: var(--color-navy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lightbox-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .lightbox-footer {
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--color-base);
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .lightbox-caption {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--color-heading);
+  }
+
+  .lightbox-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .lightbox-counter {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+</style>
+
+<script define:vars={{ vessel, images, imageCaptions }}>
+  const vesselData = vessel;
+  const galleryImages = images;
+  const galleryCaptions = imageCaptions;
+  let activeIndex = 0;
+
+  const mainImg = document.getElementById('gallery-main-img');
+  const mainCaption = document.getElementById('main-caption');
+  const thumbBtns = document.querySelectorAll('.thumb-btn');
+
+  function updateGallery(idx) {
+    activeIndex = (idx + galleryImages.length) % galleryImages.length;
+    if (mainImg) mainImg.src = galleryImages[activeIndex];
+    if (mainCaption) mainCaption.textContent = galleryCaptions[activeIndex];
+    thumbBtns.forEach((btn, i) => {
+      if (i === activeIndex) btn.classList.add('active');
+      else btn.classList.remove('active');
+    });
+
+    const lbImg = document.getElementById('lightbox-img');
+    const lbCap = document.getElementById('lightbox-caption');
+    const lbCounter = document.getElementById('lightbox-counter');
+    if (lbImg) lbImg.src = galleryImages[activeIndex];
+    if (lbCap) lbCap.textContent = galleryCaptions[activeIndex];
+    if (lbCounter) lbCounter.textContent = `${activeIndex + 1} / ${galleryImages.length}`;
+  }
+
+  thumbBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => updateGallery(idx));
+  });
+
+  const lightboxModal = document.getElementById('lightbox-modal');
+  const openLbBtn = document.getElementById('open-lightbox-btn');
+  const closeLbBtn = document.getElementById('lightbox-close');
+  const lbBackdrop = document.getElementById('lightbox-backdrop');
+  const lbPrev = document.getElementById('lightbox-prev');
+  const lbNext = document.getElementById('lightbox-next');
+
+  function openLightbox() {
+    if (!lightboxModal) return;
+    lightboxModal.hidden = false;
+    lightboxModal.classList.add('is-open');
+    lightboxModal.style.display = 'flex';
+    updateGallery(activeIndex);
+    closeLbBtn?.focus();
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!lightboxModal) return;
+    lightboxModal.hidden = true;
+    lightboxModal.classList.remove('is-open');
+    lightboxModal.style.display = 'none';
+    openLbBtn?.focus();
+    document.body.style.overflow = '';
+  }
+
+  openLbBtn?.addEventListener('click', openLightbox);
+  closeLbBtn?.addEventListener('click', (e) => closeLightbox(e));
+  lbBackdrop?.addEventListener('click', (e) => closeLightbox(e));
+  lbPrev?.addEventListener('click', () => updateGallery(activeIndex - 1));
+  lbNext?.addEventListener('click', () => updateGallery(activeIndex + 1));
+
+  window.addEventListener('keydown', (e) => {
+    if (lightboxModal && !lightboxModal.hidden) {
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft') updateGallery(activeIndex - 1);
+      else if (e.key === 'ArrowRight') updateGallery(activeIndex + 1);
+    }
+  });
+
+  function getSouthFloridaToday() {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/New_York',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+  }
+
+  function calculateCalendarDays(startDateStr, endDateStr) {
+    if (!startDateStr || !endDateStr) return 0;
+    const [sY, sM, sD] = startDateStr.split('-').map(Number);
+    const [eY, eM, eD] = endDateStr.split('-').map(Number);
+    return Math.round((Date.UTC(eY, eM - 1, eD) - Date.UTC(sY, sM - 1, sD)) / (1000 * 60 * 60 * 24));
+  }
+
+  const startInput = document.getElementById('trip-start');
+  const endInput = document.getElementById('trip-end');
+  const destSelect = document.getElementById('trip-dest');
+  const adultsInput = document.getElementById('trip-adults');
+  const childrenInput = document.getElementById('trip-children');
+  const departureInput = document.getElementById('trip-departure-time');
+  const returnInput = document.getElementById('trip-return-time');
+  const styleSelect = document.getElementById('trip-style');
+  const availStatusText = document.getElementById('availability-status-text');
+  const form = document.getElementById('vessel-booking-form');
+  const errorBox = document.getElementById('planner-error');
+  const successBox = document.getElementById('planner-success');
+  const addBtn = document.getElementById('add-to-cart-btn');
+
+  const calcDuration = document.getElementById('calc-duration');
+  const calcParty = document.getElementById('calc-party');
+  const calcBasis = document.getElementById('calc-basis');
+  const calcTotal = document.getElementById('calc-total');
+  const calcNotes = document.getElementById('calc-notes');
+
+  const today = getSouthFloridaToday();
+  if (startInput && endInput) {
+    startInput.min = today;
+    const [tY, tM, tD] = today.split('-').map(Number);
+    const d1 = new Date(Date.UTC(tY, tM - 1, tD + 7));
+    const d2 = new Date(Date.UTC(tY, tM - 1, tD + 10));
+    startInput.value = d1.toISOString().split('T')[0];
+    endInput.value = d2.toISOString().split('T')[0];
+    endInput.min = startInput.value;
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('dest') && destSelect) destSelect.value = params.get('dest');
+  if (params.get('start') && startInput) startInput.value = params.get('start');
+  if (params.get('end') && endInput) endInput.value = params.get('end');
+  if (params.get('adults') && adultsInput) adultsInput.value = params.get('adults');
+  if (params.get('children') && childrenInput) childrenInput.value = params.get('children');
+  if (params.get('style') && styleSelect) styleSelect.value = params.get('style');
+
+  function calculateAndValidate() {
+    if (!startInput || !endInput || !adultsInput || !childrenInput || !styleSelect) return;
+    
+    const sDate = startInput.value;
+    const eDate = endInput.value;
+    const adults = parseInt(adultsInput.value, 10) || 0;
+    const children = parseInt(childrenInput.value, 10) || 0;
+    const totalGuests = adults + children;
+    const style = styleSelect.value;
+
+    endInput.min = sDate;
+    const days = calculateCalendarDays(sDate, eDate);
+
+    if (calcDuration) calcDuration.textContent = `${days} calendar day${days === 1 ? '' : 's'}`;
+    if (calcParty) {
+      let partyText = `${totalGuests} guest${totalGuests === 1 ? '' : 's'}`;
+      if (children > 0) {
+        partyText += ` (${adults} adult${adults === 1 ? '' : 's'}, ${children} child${children === 1 ? '' : 'ren'})`;
+      }
+      calcParty.textContent = partyText;
+    }
+    if (calcBasis) calcBasis.textContent = style === 'overnight' ? 'Overnight continuous hire' : 'Whole-vessel day rate (8 hrs/day)';
+
+    let error = '';
+    let total = null;
+    let quoteReason = '';
+
+    if (!sDate || !eDate) {
+      error = 'Please select both start and end charter dates.';
+    } else if (sDate < today) {
+      error = 'Charter start date cannot be in the past (America/New_York timezone).';
+    } else if (days <= 0) {
+      error = 'End date must be strictly after start date.';
+    } else if (days < 3) {
+      error = `Selected duration is ${days} calendar day${days === 1 ? '' : 's'}. Minimum charter booking is 3 calendar days.`;
+    } else if (totalGuests < 1) {
+      error = 'Party size must be at least 1 guest.';
+    } else if (style === 'overnight') {
+      if (!vesselData.overnightHireEst) {
+        error = `${vesselData.name} is configured for day hire only. Please select Day Hire.`;
+      } else if (vesselData.maxBerths > 0 && totalGuests > vesselData.maxBerths) {
+        error = `Party size of ${totalGuests} exceeds the maximum layout berths (${vesselData.maxBerths}) for ${vesselData.name}. Select day hire or a larger yacht.`;
+      } else {
+        if (vesselData.baseBerths > 0 && totalGuests > vesselData.baseBerths) {
+          quoteReason = `Includes convertible berth layout for ${totalGuests} overnight guests (${vesselData.baseBerths} standard, up to ${vesselData.maxBerths} max berths).`;
+        }
+        
+        if (vesselData.published3DayBase && days === 3) {
+          total = vesselData.published3DayBase;
+          quoteReason = (quoteReason ? quoteReason + ' ' : '') + 'Azimut S7 published 3-day base ($24,000) is applied before optional extras.';
+        } else if (vesselData.overnightHireEst) {
+          total = days * vesselData.overnightHireEst;
+        }
+      }
+    } else {
+      const maxDayCapacity = vesselData.maxDayGuests || Math.max(12, vesselData.maxBerths || 0);
+      if (totalGuests > maxDayCapacity) {
+        error = `Party size of ${totalGuests} exceeds maximum day charter capacity (${maxDayCapacity} guests) for ${vesselData.name}.`;
+      } else if (!vesselData.dayHireEst) {
+        quoteReason = 'Day charter rate is not configured for instant checkout.';
+      } else {
+        total = days * vesselData.dayHireEst;
+        if (totalGuests > 6) {
+          quoteReason = `Whole-vessel day rate verified for ${totalGuests} guests (within ${maxDayCapacity}-guest USCG capacity limit).`;
+        }
+      }
+    }
+
+    if (errorBox) {
+      if (error) {
+        errorBox.textContent = error;
+        errorBox.style.display = 'block';
+        if (addBtn) addBtn.disabled = true;
+      } else {
+        errorBox.style.display = 'none';
+        if (addBtn) addBtn.disabled = false;
+      }
+    }
+
+    if (calcTotal) {
+      if (total !== null) {
+        calcTotal.textContent = `$${total.toLocaleString()}`;
+      } else {
+        calcTotal.textContent = 'Request a quote';
+      }
+    }
+
+    if (calcNotes) {
+      calcNotes.textContent = quoteReason;
+    }
+
+    return { valid: !error, days, totalGuests, style, total, quoteReason };
+  }
+
+  [startInput, endInput, adultsInput, childrenInput, styleSelect, destSelect].forEach(el => {
+    el?.addEventListener('change', () => {
+      calculateAndValidate();
+      syncBackendQuoteAndAvailability();
+    });
+    el?.addEventListener('input', calculateAndValidate);
+  });
+
+  // Hydrate live vessel details, availability & authoritative quote from PostgreSQL API
+  let latestServerAvailable = true;
+  let quoteDebounceTimer = null;
+
+  async function hydrateLiveVessel() {
+    try {
+      const res = await fetch(`/api/v1/yachts/${encodeURIComponent(vesselData.slug)}`);
+      if (!res.ok) return;
+      const json = await res.json();
+      const live = json?.data;
+      if (!live) return;
+      vesselData.dayHireEst = live.dayHireEst;
+      vesselData.overnightHireEst = live.overnightHireEst;
+      vesselData.published3DayBase = live.published3DayBase;
+      vesselData.baseBerths = live.baseBerths;
+      vesselData.maxBerths = live.maxBerths;
+      if (Array.isArray(live.images) && live.images.length > 0) {
+        galleryImages.splice(0, galleryImages.length, ...live.images.map((im) => im.url));
+        galleryCaptions.splice(
+          0,
+          galleryCaptions.length,
+          ...live.images.map((im, i) => im.caption || `Photo ${i + 1}`)
+        );
+        updateGallery(0);
+      }
+      calculateAndValidate();
+      syncBackendQuoteAndAvailability();
+    } catch {}
+  }
+
+  function syncBackendQuoteAndAvailability() {
+    if (quoteDebounceTimer) clearTimeout(quoteDebounceTimer);
+    quoteDebounceTimer = setTimeout(async () => {
+      const localCheck = calculateAndValidate();
+      if (!localCheck || !localCheck.valid) {
+        if (availStatusText) availStatusText.textContent = 'Select valid 3+ day dates';
+        return;
+      }
+      const sDate = startInput?.value || '';
+      const eDate = endInput?.value || '';
+      const adults = parseInt(adultsInput?.value, 10) || 1;
+      const children = parseInt(childrenInput?.value, 10) || 0;
+      const style = (styleSelect?.value || 'day').toUpperCase();
+
+      if (availStatusText) {
+        availStatusText.textContent = 'Checking live calendar...';
+        availStatusText.style.color = 'var(--color-text-muted)';
+      }
+
+      try {
+        const [availRes, quoteRes] = await Promise.all([
+          fetch(`/api/v1/availability?yacht=${encodeURIComponent(vesselData.slug)}&startDate=${sDate}&endDate=${eDate}`),
+          fetch('/api/v1/pricing/quote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              yacht: vesselData.slug,
+              startDate: sDate,
+              endDate: eDate,
+              adults,
+              children,
+              charterStyle: style
+            })
+          })
+        ]);
+
+        if (availRes.ok) {
+          const availJson = await availRes.json();
+          latestServerAvailable = Boolean(availJson?.data?.available);
+          if (availStatusText) {
+            if (latestServerAvailable) {
+              availStatusText.textContent = '✓ Available for Instant Booking';
+              availStatusText.style.color = '#22543D';
+            } else {
+              const reason = availJson?.data?.conflicts?.[0]?.reason || 'Unavailable';
+              availStatusText.textContent = `✗ Unavailable (${reason})`;
+              availStatusText.style.color = 'var(--color-error)';
+              if (addBtn) addBtn.disabled = true;
+            }
+          }
+        }
+
+        if (quoteRes.ok) {
+          const quoteJson = await quoteRes.json();
+          const q = quoteJson?.data;
+          if (q) {
+            if (calcTotal) {
+              calcTotal.textContent = q.totalCents > 0
+                ? `$${(q.totalCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                : 'Request a quote';
+            }
+            if (calcBasis && q.rateBasisLabel) {
+              calcBasis.textContent = q.rateBasisLabel;
+            }
+            if (calcNotes) {
+              calcNotes.textContent = q.pricingStatusReason || '';
+            }
+          }
+        }
+      } catch {
+        if (availStatusText) {
+          availStatusText.textContent = 'Subject to operator confirmation';
+          availStatusText.style.color = 'var(--color-heading)';
+        }
+      }
+    }, 180);
+  }
+
+  calculateAndValidate();
+  hydrateLiveVessel();
+  syncBackendQuoteAndAvailability();
+
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const check = calculateAndValidate();
+      if (!check || !check.valid) return;
+
+      if (!latestServerAvailable) {
+        if (errorBox) {
+          errorBox.textContent = 'Selected dates are currently reserved or under scheduled maintenance. Please choose alternative dates.';
+          errorBox.style.display = 'block';
+        }
+        return;
+      }
+
+      const trip = {
+        id: 'trip_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+        vesselSlug: vesselData.slug,
+        vesselName: vesselData.name,
+        category: vesselData.category,
+        destination: destSelect?.value || 'Miami, FL',
+        startDate: startInput?.value || '',
+        endDate: endInput?.value || '',
+        departureTime: departureInput?.value || '09:00',
+        returnTime: returnInput?.value || '17:00',
+        durationDays: check.days,
+        adults: parseInt(adultsInput?.value, 10) || 0,
+        children: parseInt(childrenInput?.value, 10) || 0,
+        totalGuests: check.totalGuests,
+        charterStyle: check.style,
+        estimatedTotal: check.total,
+        status: (check.total !== null && !check.quoteReason.includes('requires operator confirmation')) ? 'estimated' : 'quote',
+        statusReason: check.quoteReason || undefined,
+        savedAt: new Date().toISOString()
+      };
+
+      try {
+        const raw = localStorage.getItem('beast_yatch_cart_v1');
+        const list = raw ? JSON.parse(raw) : [];
+        const duplicate = list.some(
+          (t) =>
+            t &&
+            t.vesselSlug === trip.vesselSlug &&
+            t.destination === trip.destination &&
+            t.startDate === trip.startDate &&
+            t.endDate === trip.endDate &&
+            (t.departureTime || '09:00') === trip.departureTime &&
+            (t.returnTime || '17:00') === trip.returnTime &&
+            t.adults === trip.adults &&
+            t.children === trip.children &&
+            t.charterStyle === trip.charterStyle &&
+            !t.serviceIds?.length
+        );
+        if (!duplicate) list.push(trip);
+        localStorage.setItem('beast_yatch_cart_v1', JSON.stringify(list));
+        window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: list.length } }));
+
+        if (successBox) successBox.style.display = 'block';
+        if (errorBox) errorBox.style.display = 'none';
+        successBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        checkAlreadyInCart();
+
+        window.dispatchEvent(new CustomEvent('show-toast', {
+          detail: {
+            message: `${vesselData.name} added to your trip cart (${check.days} days, $${check.total ? check.total.toLocaleString() : 'Quote'})`,
+            linkUrl: '/cart/',
+            linkText: 'View Trip Cart →'
+          }
+        }));
+      } catch {
+        if (errorBox) {
+          errorBox.textContent = 'Your trip could not be saved. Please allow browser storage and try again.';
+          errorBox.style.display = 'block';
+        }
+      }
+    });
+  }
+
+  // Detail page quick-add button
+  const detailAddBtn = document.getElementById('detail-add-cart-btn');
+  const detailAddBtnText = document.getElementById('detail-add-btn-text');
+  const detailRemoveBtn = document.getElementById('detail-remove-cart-btn');
+
+  function checkAlreadyInCart() {
+    try {
+      const raw = localStorage.getItem('beast_yatch_cart_v1');
+      const cart = raw ? JSON.parse(raw) : [];
+      if (cart.some((t) => t.vesselSlug === vesselData.slug)) {
+        if (detailAddBtn) detailAddBtn.classList.add('in-cart');
+        if (detailAddBtnText) detailAddBtnText.textContent = '✓ ' + vesselData.name + ' in Cart (View →)';
+        if (detailRemoveBtn) detailRemoveBtn.style.display = 'inline-flex';
+        if (addBtn) addBtn.textContent = '✓ Saved in Trip Cart (View Cart →)';
+      } else {
+        if (detailAddBtn) detailAddBtn.classList.remove('in-cart');
+        if (detailAddBtnText) detailAddBtnText.textContent = 'Add ' + vesselData.name + ' to Trip Cart';
+        if (detailRemoveBtn) detailRemoveBtn.style.display = 'none';
+        if (addBtn) addBtn.textContent = 'Add to Trip Cart';
+      }
+    } catch {}
+  }
+  checkAlreadyInCart();
+
+  detailRemoveBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    try {
+      const raw = localStorage.getItem('beast_yatch_cart_v1');
+      let cart = raw ? JSON.parse(raw) : [];
+      cart = cart.filter((t) => t.vesselSlug !== vesselData.slug);
+      localStorage.setItem('beast_yatch_cart_v1', JSON.stringify(cart));
+      window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: cart.length } }));
+      checkAlreadyInCart();
+      window.dispatchEvent(new CustomEvent('show-toast', {
+        detail: {
+          message: `Removed ${vesselData.name} from trip cart`,
+          linkUrl: '/fleet/',
+          linkText: 'Explore Fleet →'
+        }
+      }));
+    } catch (err) {
+      console.error('Remove cart error:', err);
+    }
+  });
+
+  if (detailAddBtn) {
+    detailAddBtn.addEventListener('click', () => {
+      try {
+        const raw = localStorage.getItem('beast_yatch_cart_v1');
+        const cart = raw ? JSON.parse(raw) : [];
+        if (cart.some((t) => t.vesselSlug === vesselData.slug)) {
+          window.location.href = '/cart/';
+          return;
+        }
+
+        // Submit form using current user specifications in the planner
+        if (form) {
+          if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+          } else {
+            form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+          }
+        }
+      } catch (err) {
+        console.error('Quick-add error:', err);
+      }
+    });
+  }
+
+  window.addEventListener('cart-updated', () => checkAlreadyInCart());
+</script>

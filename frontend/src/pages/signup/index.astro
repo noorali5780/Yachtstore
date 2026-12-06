@@ -1,0 +1,308 @@
+---
+// src/pages/signup/index.astro — Beast YATCH Customer Registration Page
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/auth.css';
+---
+
+<Layout
+  title="Create Account • Beast YATCH"
+  description="Create a Beast YATCH account with email verification or Google to save and manage your South Florida luxury yacht charter enquiries."
+>
+  <section class="auth-page-section">
+    <div class="container auth-container">
+      <div class="auth-card anim-scale">
+        <div class="auth-logo-header">
+          <a href="/" class="auth-logo-link" aria-label="Return to Beast YATCH homepage">
+            <img
+              src="/logos/logo-header.png"
+              alt="Beast YATCH Logo"
+              width="60"
+              height="60"
+              class="auth-logo-img"
+            />
+          </a>
+          <span class="eyebrow" style="margin-bottom: 0.25rem;">South Florida Luxury Charters</span>
+          <h1 class="auth-main-title">Create Account</h1>
+          <p class="auth-subtitle">
+            Register your Beast YATCH profile to save and track South Florida charter enquiries.
+          </p>
+        </div>
+
+        <form id="signup-form" class="auth-form" autocomplete="on">
+          <div id="signup-error" class="alert alert-error" style="display: none;"></div>
+
+          <div class="form-group">
+            <label for="signup-fullname" class="form-label">Full Name *</label>
+            <input
+              type="text"
+              id="signup-fullname"
+              class="form-control"
+              placeholder="Morgan Taylor"
+              autocomplete="name"
+              minlength="2"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="signup-username" class="form-label">Username (Optional)</label>
+            <input
+              type="text"
+              id="signup-username"
+              class="form-control"
+              placeholder="morgan_taylor"
+              autocomplete="username"
+              minlength="3"
+              maxlength="60"
+              pattern="[A-Za-z0-9_.-]{3,60}"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="signup-email" class="form-label">Email Address *</label>
+            <input
+              type="email"
+              id="signup-email"
+              class="form-control"
+              placeholder="morgan@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="signup-password" class="form-label">Password *</label>
+            <div class="password-input-wrap">
+              <input
+                type="password"
+                id="signup-password"
+                class="form-control"
+                placeholder="Minimum 8 characters"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              />
+              <button
+                type="button"
+                class="toggle-pw-btn"
+                data-target="signup-password"
+                aria-label="Show or hide password"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="signup-confirm" class="form-label">Confirm Password *</label>
+            <div class="password-input-wrap">
+              <input
+                type="password"
+                id="signup-confirm"
+                class="form-control"
+                placeholder="Repeat your password"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              />
+              <button
+                type="button"
+                class="toggle-pw-btn"
+                data-target="signup-confirm"
+                aria-label="Show or hide confirm password"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 0.25rem;">
+            <label style="display: flex; align-items: flex-start; gap: 0.6rem; font-size: 0.84rem; color: var(--color-ink); cursor: pointer;">
+              <input
+                type="checkbox"
+                id="signup-terms"
+                required
+                style="margin-top: 0.2rem;"
+              />
+              <span>
+                I agree to the Beast YATCH <a href="/terms/" target="_blank" rel="noopener">Charter Terms</a> and <a href="/cookies/" target="_blank" rel="noopener">Privacy &amp; Cookie Policy</a>. *
+              </span>
+            </label>
+          </div>
+
+          <button type="submit" id="signup-submit-btn" class="btn btn-gold btn-block">
+            Create Account &rarr;
+          </button>
+        </form>
+
+        <div class="auth-divider"><span>or continue with</span></div>
+
+        <div class="oauth-buttons">
+          <a href="/api/v1/auth/google/start" id="google-signup-btn" class="btn-oauth btn-oauth-google">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </a>
+        </div>
+
+        <p class="auth-switch-prompt">
+          Already have an account? <a href="/login/" id="link-to-signin">Sign In</a>
+        </p>
+
+        <div class="auth-card-footer">
+          <a href="/fleet/">&larr; Back to Charter Fleet</a>
+          <span>&bull;</span>
+          <a href="/cart/">Trip Cart</a>
+          <span>&bull;</span>
+          <a href="/terms/">Terms</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { apiFetch } from '../../scripts/api';
+  import { getCartCount } from '../../scripts/cart';
+
+  const params = new URLSearchParams(window.location.search);
+  let explicitRedirect = '';
+  const redirectParam = params.get('redirect') || '';
+  if (redirectParam.startsWith('/')) {
+    try {
+      const url = new URL(redirectParam, window.location.origin);
+      if (
+        url.origin === window.location.origin &&
+        !url.pathname.startsWith('//') &&
+        !url.pathname.startsWith('/admin')
+      ) {
+        explicitRedirect = url.pathname + url.search + url.hash;
+      }
+    } catch {}
+  }
+
+  const defaultNextPath = getCartCount() > 0 ? '/cart/' : '/fleet/';
+  const targetRedirect = explicitRedirect || defaultNextPath;
+
+  const signupForm = document.getElementById('signup-form') as HTMLFormElement | null;
+  const signupError = document.getElementById('signup-error');
+  const signupBtn = document.getElementById('signup-submit-btn') as HTMLButtonElement | null;
+  const googleBtn = document.getElementById('google-signup-btn') as HTMLAnchorElement | null;
+  const signinLink = document.getElementById('link-to-signin') as HTMLAnchorElement | null;
+
+  const q = `?redirect=${encodeURIComponent(targetRedirect)}`;
+  if (googleBtn) googleBtn.href = `/api/v1/auth/google/start${q}`;
+  if (signinLink) signinLink.href = explicitRedirect ? `/login/${q}` : '/login/';
+
+  // Redirect already signed-in members directly into the active flow
+  apiFetch<{ accountType?: string; user: any }>('/api/v1/auth/me')
+    .then((me) => {
+      if (me?.user) {
+        if (me.accountType === 'ADMIN' || me.accountType === 'STAFF') {
+          window.location.replace('/admin/');
+        } else {
+          window.location.replace(explicitRedirect || (getCartCount() > 0 ? '/cart/' : '/account/'));
+        }
+      }
+    })
+    .catch(() => {});
+
+  document.querySelectorAll('.toggle-pw-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-target');
+      const input = targetId ? (document.getElementById(targetId) as HTMLInputElement | null) : null;
+      if (!input) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Show';
+      }
+    });
+  });
+
+  signupForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (signupError) signupError.style.display = 'none';
+
+    const fullName = (document.getElementById('signup-fullname') as HTMLInputElement)?.value.trim() || '';
+    const username = (document.getElementById('signup-username') as HTMLInputElement)?.value.trim() || '';
+    const email = (document.getElementById('signup-email') as HTMLInputElement)?.value.trim() || '';
+    const password = (document.getElementById('signup-password') as HTMLInputElement)?.value || '';
+    const confirmPassword = (document.getElementById('signup-confirm') as HTMLInputElement)?.value || '';
+    const termsAccepted = Boolean((document.getElementById('signup-terms') as HTMLInputElement)?.checked);
+
+    if (!termsAccepted) {
+      if (signupError) {
+        signupError.textContent = 'Please accept the Charter Terms & Policy to create an account.';
+        signupError.style.display = 'block';
+      }
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      if (signupError) {
+        signupError.textContent = 'Passwords do not match.';
+        signupError.style.display = 'block';
+      }
+      return;
+    }
+
+    if (signupBtn) {
+      signupBtn.disabled = true;
+      signupBtn.textContent = 'Creating account...';
+    }
+
+    try {
+      const res = await apiFetch<{
+        status: 'OTP_REQUIRED';
+        challengeId: string;
+        purpose: string;
+        emailMasked: string;
+        expiresInSeconds: number;
+        resendCooldownSeconds: number;
+      }>('/api/v1/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName,
+          ...(username ? { username } : {}),
+          email,
+          password,
+          confirmPassword,
+          termsAccepted: true,
+          redirectTo: targetRedirect
+        })
+      });
+
+      try {
+        sessionStorage.setItem(
+          'yb_pending_otp_meta',
+          JSON.stringify({
+            challengeId: res.challengeId,
+            purpose: res.purpose,
+            emailMasked: res.emailMasked,
+            expiresInSeconds: res.expiresInSeconds,
+            resendCooldownSeconds: res.resendCooldownSeconds
+          })
+        );
+      } catch {}
+
+      window.location.href = `/verify-otp/?challengeId=${encodeURIComponent(res.challengeId)}&purpose=${encodeURIComponent(res.purpose)}`;
+    } catch (err: any) {
+      if (signupError) {
+        signupError.textContent = err?.message || 'Unable to create account.';
+        signupError.style.display = 'block';
+      }
+    } finally {
+      if (signupBtn) {
+        signupBtn.disabled = false;
+        signupBtn.textContent = 'Create Account →';
+      }
+    }
+  });
+</script>

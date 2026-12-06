@@ -1,0 +1,280 @@
+---
+// src/pages/verify-otp/index.astro — Beast YATCH Email OTP Verification Page
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/auth.css';
+---
+
+<Layout
+  title="Verify Email Code • Beast YATCH"
+  description="Enter the 6-digit verification code sent to your email address to complete Beast YATCH authentication."
+>
+  <section class="auth-page-section">
+    <div class="container auth-container">
+      <div class="auth-card anim-scale">
+        <div class="auth-logo-header">
+          <a href="/" class="auth-logo-link" aria-label="Return to Beast YATCH homepage">
+            <img
+              src="/logos/logo-header.png"
+              alt="Beast YATCH Logo"
+              width="60"
+              height="60"
+              class="auth-logo-img"
+            />
+          </a>
+          <span class="eyebrow" style="margin-bottom: 0.25rem;">Security Verification</span>
+          <h1 class="auth-main-title" id="otp-heading">Enter Verification Code</h1>
+          <p class="auth-subtitle" id="otp-subtitle">
+            We sent a single-use 6-digit verification code to your email address. Codes expire after 5 minutes.
+          </p>
+        </div>
+
+        <form id="otp-form" class="auth-form" autocomplete="off">
+          <div id="otp-error" class="alert alert-error" style="display: none;"></div>
+          <div id="otp-success" class="alert alert-success" style="display: none;"></div>
+
+          <div class="form-group">
+            <label for="otp-code" class="form-label">6-Digit Verification Code *</label>
+            <input
+              type="text"
+              id="otp-code"
+              class="form-control otp-code-input"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              placeholder="000000"
+              autocomplete="one-time-code"
+              required
+            />
+          </div>
+
+          <div class="otp-meta-row">
+            <span>Code valid for 5 minutes</span>
+            <button type="button" id="resend-otp-btn" class="btn-link-inline" disabled>
+              Resend code in 60s
+            </button>
+          </div>
+
+          <button type="submit" id="otp-submit-btn" class="btn btn-gold btn-block">
+            Verify &amp; Continue &rarr;
+          </button>
+        </form>
+
+        <p class="auth-switch-prompt">
+          Need to use a different account? <a href="/login/">Return to Sign In</a>
+        </p>
+
+        <div class="auth-card-footer">
+          <a href="/fleet/">&larr; Back to Charter Fleet</a>
+          <span>&bull;</span>
+          <a href="/cart/">Trip Cart</a>
+          <span>&bull;</span>
+          <a href="/terms/">Terms</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { apiFetch, setStoredCsrfToken } from '../../scripts/api';
+
+  const params = new URLSearchParams(window.location.search);
+  let activeChallengeId = params.get('challengeId') || '';
+  const purpose = params.get('purpose') || 'LOGIN_VERIFY';
+  const linkProvider = params.get('provider') || '';
+
+  const otpHeading = document.getElementById('otp-heading');
+  const otpSubtitle = document.getElementById('otp-subtitle');
+  const otpForm = document.getElementById('otp-form') as HTMLFormElement | null;
+  const otpInput = document.getElementById('otp-code') as HTMLInputElement | null;
+  const otpError = document.getElementById('otp-error');
+  const otpSuccess = document.getElementById('otp-success');
+  const otpSubmitBtn = document.getElementById('otp-submit-btn') as HTMLButtonElement | null;
+  const resendBtn = document.getElementById('resend-otp-btn') as HTMLButtonElement | null;
+
+  let cooldownRemaining = 60;
+  let cooldownTimer: number | null = null;
+
+  try {
+    const rawMeta = sessionStorage.getItem('yb_pending_otp_meta');
+    if (rawMeta) {
+      const meta = JSON.parse(rawMeta);
+      if (!activeChallengeId && meta?.challengeId) {
+        activeChallengeId = meta.challengeId;
+      }
+      if (meta?.challengeId === activeChallengeId) {
+        if (typeof meta.resendCooldownSeconds === 'number') {
+          cooldownRemaining = meta.resendCooldownSeconds;
+        }
+        if (meta.emailMasked && otpSubtitle) {
+          if (purpose === 'REGISTER_VERIFY') {
+            if (otpHeading) otpHeading.textContent = 'Verify Your Email';
+            otpSubtitle.textContent = `Enter the 6-digit code sent to ${meta.emailMasked} to verify your email and activate your Beast YATCH account.`;
+          } else if (purpose === 'LINK_IDENTITY') {
+            if (otpHeading) otpHeading.textContent = 'Confirm Account Linking';
+            otpSubtitle.textContent = `An existing Beast YATCH account uses ${meta.emailMasked}. Enter the 6-digit code sent to your email to securely link sign-in while preserving your bookings.`;
+          } else {
+            if (otpHeading) otpHeading.textContent = 'Sign-In Verification';
+            otpSubtitle.textContent = `Enter the 6-digit verification code sent to ${meta.emailMasked} to complete sign-in.`;
+          }
+        }
+      }
+    } else if (purpose === 'LINK_IDENTITY' && otpSubtitle) {
+      if (otpHeading) otpHeading.textContent = 'Confirm Account Linking';
+      otpSubtitle.textContent = `An existing Beast YATCH account uses this email address. Enter the 6-digit code sent to your inbox to securely link ${linkProvider || 'your identity'} while preserving your bookings.`;
+    }
+  } catch {}
+
+  if (!activeChallengeId && otpError) {
+    otpError.textContent = 'Missing verification session. Please return to Sign In and enter your credentials.';
+    otpError.style.display = 'block';
+    if (otpSubmitBtn) otpSubmitBtn.disabled = true;
+  }
+
+  function startCooldown(seconds: number) {
+    cooldownRemaining = Math.max(0, Math.floor(seconds));
+    if (cooldownTimer !== null) {
+      window.clearInterval(cooldownTimer);
+      cooldownTimer = null;
+    }
+
+    const updateLabel = () => {
+      if (!resendBtn) return;
+      if (cooldownRemaining <= 0) {
+        resendBtn.disabled = false;
+        resendBtn.textContent = 'Resend 6-digit code';
+        if (cooldownTimer !== null) {
+          window.clearInterval(cooldownTimer);
+          cooldownTimer = null;
+        }
+      } else {
+        resendBtn.disabled = true;
+        resendBtn.textContent = `Resend code in ${cooldownRemaining}s`;
+      }
+    };
+
+    updateLabel();
+    if (cooldownRemaining > 0) {
+      cooldownTimer = window.setInterval(() => {
+        cooldownRemaining -= 1;
+        updateLabel();
+      }, 1000);
+    }
+  }
+
+  if (activeChallengeId) {
+    startCooldown(cooldownRemaining);
+    otpInput?.focus();
+  }
+
+  // Keep input clean digits only (supports paste with spaces)
+  otpInput?.addEventListener('input', () => {
+    const cleaned = otpInput.value.replace(/\D+/g, '').slice(0, 6);
+    if (otpInput.value !== cleaned) {
+      otpInput.value = cleaned;
+    }
+  });
+
+  resendBtn?.addEventListener('click', async () => {
+    if (!activeChallengeId || cooldownRemaining > 0) return;
+    if (otpError) otpError.style.display = 'none';
+    if (otpSuccess) otpSuccess.style.display = 'none';
+
+    resendBtn.disabled = true;
+    resendBtn.textContent = 'Sending...';
+
+    try {
+      const refreshed = await apiFetch<{
+        challengeId: string;
+        purpose: string;
+        emailMasked: string;
+        expiresInSeconds: number;
+        resendCooldownSeconds: number;
+      }>('/api/v1/auth/otp/resend', {
+        method: 'POST',
+        body: JSON.stringify({ challengeId: activeChallengeId })
+      });
+
+      activeChallengeId = refreshed.challengeId;
+      const nextUrl = `/verify-otp/?challengeId=${encodeURIComponent(activeChallengeId)}&purpose=${encodeURIComponent(refreshed.purpose)}`;
+      window.history.replaceState({}, '', nextUrl);
+
+      try {
+        sessionStorage.setItem('yb_pending_otp_meta', JSON.stringify(refreshed));
+      } catch {}
+
+      if (otpSuccess) {
+        otpSuccess.textContent = 'A new 6-digit verification code has been sent. Previous codes were invalidated.';
+        otpSuccess.style.display = 'block';
+      }
+      if (otpInput) {
+        otpInput.value = '';
+        otpInput.focus();
+      }
+      startCooldown(refreshed.resendCooldownSeconds || 60);
+    } catch (err: any) {
+      if (otpError) {
+        otpError.textContent = err?.message || 'Unable to resend verification code.';
+        otpError.style.display = 'block';
+      }
+      startCooldown(10);
+    }
+  });
+
+  otpForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!activeChallengeId) return;
+    if (otpError) otpError.style.display = 'none';
+    if (otpSuccess) otpSuccess.style.display = 'none';
+
+    const otp = otpInput?.value.replace(/\D+/g, '').trim() || '';
+    if (otp.length !== 6) {
+      if (otpError) {
+        otpError.textContent = 'Please enter all 6 digits of your verification code.';
+        otpError.style.display = 'block';
+      }
+      return;
+    }
+
+    if (otpSubmitBtn) {
+      otpSubmitBtn.disabled = true;
+      otpSubmitBtn.textContent = 'Verifying code...';
+    }
+
+    try {
+      const res = await apiFetch<{
+        status: 'AUTHENTICATED';
+        accountType: 'CLIENT';
+        redirectTo: string;
+        user: any;
+        csrfToken: string;
+      }>('/api/v1/auth/otp/verify', {
+        method: 'POST',
+        body: JSON.stringify({ challengeId: activeChallengeId, otp })
+      });
+
+      try {
+        sessionStorage.removeItem('yb_pending_otp_meta');
+      } catch {}
+
+      setStoredCsrfToken(res.csrfToken);
+      window.dispatchEvent(
+        new CustomEvent('auth-updated', {
+          detail: { user: res.user, accountType: res.accountType }
+        })
+      );
+
+      window.location.href = res.redirectTo || '/login/';
+    } catch (err: any) {
+      if (otpError) {
+        otpError.textContent = err?.message || 'Invalid or expired verification code.';
+        otpError.style.display = 'block';
+      }
+    } finally {
+      if (otpSubmitBtn) {
+        otpSubmitBtn.disabled = false;
+        otpSubmitBtn.textContent = 'Verify & Continue →';
+      }
+    }
+  });
+</script>

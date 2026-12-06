@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="800" height="500" fill="#10243B"/>
+  <!-- Biscayne Bay & Coconut Grove aesthetic -->
+  <path d="M0 320 Q 200 300 400 330 T 800 310 L800 500 L0 500 Z" fill="#152B44"/>
+  <!-- Skyline hints -->
+  <rect x="120" y="180" width="40" height="140" fill="#182B42"/>
+  <rect x="180" y="140" width="50" height="180" fill="#1A324E"/>
+  <rect x="250" y="160" width="45" height="160" fill="#182B42"/>
+  <rect x="310" y="200" width="35" height="120" fill="#15283C"/>
+  <!-- Palm silhouettes -->
+  <path d="M680 340 Q 670 240 640 180" stroke="#BB9A60" stroke-width="4" fill="none"/>
+  <!-- Yacht on bay -->
+  <path d="M360 360 L540 360 L580 340 L530 380 L380 380 Z" fill="#BB9A60"/>
+  <path d="M410 330 L500 330 L520 360 L390 360 Z" fill="#FAF8F2"/>
+  <text x="40" y="70" fill="#BB9A60" font-family="sans-serif" font-size="12" font-weight="600" letter-spacing="2">MIAMI, FLORIDA</text>
+  <text x="40" y="105" fill="#FAF8F2" font-family="serif" font-size="24" font-weight="600">Biscayne Bay & Dinner Key</text>
+  <text x="40" y="132" fill="#FAF8F2" font-family="sans-serif" font-size="12" opacity="0.7">Coconut Grove departure • Private parties & celebrations</text>
+</svg>

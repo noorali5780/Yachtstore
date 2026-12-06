@@ -1,0 +1,251 @@
+---
+// experiences/index.astro
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout 
+  title="Curated Experiences • South Florida Yacht Charters | Beast YATCH"
+  description="Curated yacht charter experiences: Milestone Birthdays, Family Getaways, Private Luxury Cruises, and Holiday Charters across South Florida. Minimum 3-day booking."
+>
+  <div class="exp-hero">
+    <div class="container">
+      <span class="eyebrow" style="color: #D4B67E;">Tailored Coastal Journeys</span>
+      <h1 class="exp-page-title">Curated Yacht Experiences</h1>
+      <p class="exp-page-lead">
+        Select an occasion to discover ideal yacht categories and planning recommendations. All itineraries enforce our standard three-day minimum charter standard.
+      </p>
+    </div>
+  </div>
+
+  <div class="container section">
+    <div class="experiences-stack">
+      <!-- Birthdays & Milestone Celebrations -->
+      <article class="exp-feature-card" id="celebrations">
+        <div class="exp-feature-grid">
+          <div class="exp-feature-img-wrap">
+            <img 
+              src="/images/exp-celebrations.webp" 
+              alt="Milestone yacht celebrations in Miami" 
+              width="600" 
+              height="400" 
+              class="exp-feature-img" 
+              onerror="this.onerror=null; this.src='/images/exp-celebrations.jpg';"
+            />
+          </div>
+          <div class="exp-feature-content">
+            <span class="eyebrow">Miami & Biscayne Bay Focus</span>
+            <h2 class="exp-feature-title">Birthdays & Milestone Celebrations</h2>
+            <p class="exp-feature-desc">
+              Celebrate in elegance on Biscayne Bay. Whether an intimate sunset gathering or a multi-day island celebration, enjoy spacious aft decks, state-of-the-art sound systems, and tailored catering.
+            </p>
+            <ul class="exp-highlights">
+              <li><strong>Recommended Models:</strong> Motor Yachts (Azimut Fly, Sunseeker Predator) & Superyachts</li>
+              <li><strong>Planning Focus:</strong> Sunset cruises, sandbar gatherings, and private chefs</li>
+              <li><strong>Departure Recommendation:</strong> Coconut Grove / Dinner Key, Miami</li>
+            </ul>
+            <div class="exp-cta-row">
+              <a href="/fleet/?cat=Motor%20Yachts" class="btn btn-primary">Browse Motor Yachts for Celebrations &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Family Getaways -->
+      <article class="exp-feature-card" id="family">
+        <div class="exp-feature-grid">
+          <div class="exp-feature-img-wrap">
+            <img 
+              src="/images/exp-family.webp" 
+              alt="Family yacht charters in West Palm Beach" 
+              width="600" 
+              height="400" 
+              class="exp-feature-img" 
+              onerror="this.onerror=null; this.src='/images/exp-family.jpg';"
+            />
+          </div>
+          <div class="exp-feature-content">
+            <span class="eyebrow">West Palm Beach & Intracoastal Focus</span>
+            <h2 class="exp-feature-title">Family Getaways</h2>
+            <p class="exp-feature-desc">
+              Designed for multi-generational comfort and safety. Catamarans and stable trawlers provide expansive living salons, shallow draft for sandbars, and kid-friendly water sports.
+            </p>
+            <ul class="exp-highlights">
+              <li><strong>Recommended Models:</strong> Power Catamarans, Sailing Catamarans & Trawlers</li>
+              <li><strong>Planning Focus:</strong> Peanut Island snorkeling, paddleboarding, and sheltered waters</li>
+              <li><strong>Departure Recommendation:</strong> Downtown Clematis Street, West Palm Beach</li>
+            </ul>
+            <div class="exp-cta-row">
+              <a href="/fleet/?cat=Power%20Catamarans" class="btn btn-primary">Browse Catamarans for Families &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Private Luxury Cruises -->
+      <article class="exp-feature-card" id="private">
+        <div class="exp-feature-grid">
+          <div class="exp-feature-img-wrap">
+            <img 
+              src="/images/exp-private.webp" 
+              alt="Private luxury yacht cruises in Fort Lauderdale" 
+              width="600" 
+              height="400" 
+              class="exp-feature-img" 
+              onerror="this.onerror=null; this.src='/images/exp-private.jpg';"
+            />
+          </div>
+          <div class="exp-feature-content">
+            <span class="eyebrow">Fort Lauderdale Waterfront Focus</span>
+            <h2 class="exp-feature-title">Private Luxury Cruises</h2>
+            <p class="exp-feature-desc">
+              Total discretion and high-end coastal navigation. Experience the New River, coastal Atlantic passages, and secluded barrier islands with seasoned captains and bespoke concierge service.
+            </p>
+            <ul class="exp-highlights">
+              <li><strong>Recommended Models:</strong> Superyachts, Princess Y-Class & Sunseeker Manhattan</li>
+              <li><strong>Planning Focus:</strong> Bespoke itineraries, fine wine provisioning, and VIP privacy</li>
+              <li><strong>Departure Recommendation:</strong> Las Olas Waterfront, Fort Lauderdale</li>
+            </ul>
+            <div class="exp-cta-row">
+              <a href="/fleet/?cat=Superyachts" class="btn btn-primary">Browse Luxury Superyachts &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Holiday Charters -->
+      <article class="exp-feature-card" id="holidays">
+        <div class="exp-feature-grid">
+          <div class="exp-feature-img-wrap">
+            <img 
+              src="/images/exp-holidays.webp" 
+              alt="Holiday yacht charters in South Florida" 
+              width="600" 
+              height="400" 
+              class="exp-feature-img" 
+              onerror="this.onerror=null; this.src='/images/exp-holidays.jpg';"
+            />
+          </div>
+          <div class="exp-feature-content">
+            <span class="eyebrow">Seasonal Shortcuts</span>
+            <h2 class="exp-feature-title">Holiday & Festive Season Charters</h2>
+            <p class="exp-feature-desc">
+              Make Thanksgiving, Christmas, and New Year’s unforgettable on the water. South Florida’s winter boating season features holiday boat parades and warm winter sun.
+            </p>
+            <ul class="exp-highlights">
+              <li><strong>Holidays:</strong> Thanksgiving Weekend, Christmas Week, New Year's Eve fireworks</li>
+              <li><strong>Charter Rule:</strong> 3-day minimum booking strictly maintained</li>
+              <li><strong>Terms Notice:</strong> Holiday availability and seasonal peak rates are subject to operator quote</li>
+            </ul>
+            <div class="exp-cta-row">
+              <a href="/fleet/" class="btn btn-primary">Explore Fleet for Holidays &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .exp-hero {
+    background-color: var(--color-navy);
+    background-image: var(--color-hero-gradient);
+    color: var(--color-text-light);
+    padding: 4rem 0 3.5rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .exp-page-title {
+    color: var(--color-text-light);
+    margin-bottom: 0.75rem;
+  }
+
+  .exp-page-lead {
+    font-size: 1.15rem;
+    color: rgba(250, 248, 242, 0.88);
+    max-width: 900px;
+    line-height: 1.6;
+  }
+
+  .experiences-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+  }
+
+  .exp-feature-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  .exp-feature-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  @media (min-width: 992px) {
+    .exp-feature-grid {
+      grid-template-columns: 1fr 1.3fr;
+    }
+  }
+
+  .exp-feature-img-wrap {
+    background-color: var(--color-navy-surface);
+  }
+
+  .exp-feature-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .exp-feature-content {
+    padding: 2.5rem;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .exp-feature-title {
+    font-size: 1.75rem;
+    color: var(--color-heading);
+    margin-bottom: 0.75rem;
+  }
+
+  .exp-feature-desc {
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+  :global(html[data-theme="dark"]) .exp-feature-desc {
+    color: var(--color-ink);
+  }
+
+  .exp-highlights {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background: var(--color-base);
+    color: var(--color-ink);
+    padding: 1.25rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border-subtle);
+    margin-bottom: 1.5rem;
+    font-size: 0.85rem;
+  }
+  :global(html[data-theme="dark"]) .exp-highlights {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-border);
+  }
+  .exp-highlights li strong {
+    color: var(--color-heading);
+  }
+
+  .exp-cta-row {
+    margin-top: auto;
+  }
+</style>

@@ -1,0 +1,260 @@
+---
+// src/pages/sitemap/index.astro
+import Layout from '../../layouts/Layout.astro';
+import vesselsData from '../../data/vessels.json';
+
+const categoriesOrder = [
+  'Motor Yachts',
+  'Motorboats',
+  'Power Catamarans',
+  'Sailboats',
+  'Sailing Catamarans',
+  'Superyachts',
+  'Trawlers'
+];
+
+const groupedVessels = categoriesOrder
+  .map((cat) => ({
+    category: cat,
+    vessels: vesselsData.filter((v) => v.category === cat)
+  }))
+  .filter((group) => group.vessels.length > 0);
+---
+
+<Layout 
+  title="Site Map • Complete Directory | Beast YATCH"
+  description="Browse the complete Beast YATCH directory: homepage, destinations, experiences, about us, legal policies, and all 50 luxury charter yachts."
+>
+  <section class="sitemap-hero">
+    <div class="container">
+      <div class="anim-reveal">
+        <span class="eyebrow" style="color: #D4B67E;">COMPLETE NAVIGATION DIRECTORY</span>
+        <h1 class="sitemap-title">Site Map</h1>
+        <p class="sitemap-lead">
+          Direct links to all pages, destinations, charter planning tools, legal policies, and all {vesselsData.length} luxury yacht models in our South Florida fleet.
+        </p>
+        <div class="xml-link-row">
+          <a href="/sitemap.xml" class="btn btn-outline-gold btn-sm">View XML Sitemap (sitemap.xml) &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <!-- Top-Level Pages Grid -->
+    <div class="sitemap-core-grid">
+      <div class="sitemap-group-card anim-reveal">
+        <h2 class="group-heading">Main &amp; Charter Discovery</h2>
+        <ul class="sitemap-links">
+          <li><a href="/">Home &amp; Trip Finder</a><span>South Florida Charter Hub</span></li>
+          <li><a href="/fleet/">Charter Fleet Directory</a><span>All {vesselsData.length} Luxury Yachts</span></li>
+          <li><a href="/destinations/">Charter Destinations</a><span>Miami, Fort Lauderdale &amp; Palm Beach</span></li>
+          <li><a href="/experiences/">Curated Experiences</a><span>Private Cruises, Celebrations &amp; Holidays</span></li>
+          <li><a href="/about/">About Beast YATCH</a><span>Est. 2002 • CEO Megan Foley Morris &amp; Team</span></li>
+        </ul>
+      </div>
+
+      <div class="sitemap-group-card anim-reveal">
+        <h2 class="group-heading">Planning, Account &amp; Checkout</h2>
+        <ul class="sitemap-links">
+          <li><a href="/cart/">Trip Cart &amp; Valuation</a><span>Itinerary Review &amp; Checkout</span></li>
+          <li><a href="/login/">Member Sign In</a><span>Required before Charter Payment</span></li>
+          <li><a href="/login/?mode=signup">Create Member Account</a><span>Google, iCloud, or Email Sign Up</span></li>
+        </ul>
+      </div>
+
+      <div class="sitemap-group-card anim-reveal">
+        <h2 class="group-heading">Legal, Privacy &amp; Technical</h2>
+        <ul class="sitemap-links">
+          <li><a href="/terms/">Terms &amp; Conditions</a><span>Charter Standards &amp; 3-Day Minimum Policy</span></li>
+          <li><a href="/cookies/">Cookie Policy</a><span>Browser Storage &amp; Privacy Controls</span></li>
+          <li><a href="/sitemap/">HTML Site Map</a><span>This Directory Page</span></li>
+          <li><a href="/sitemap.xml">XML Sitemap</a><span>Search Engine Index (57+ URLs)</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- All 50 Fleet Models by Category -->
+    <div class="fleet-sitemap-section">
+      <div class="section-header text-left anim-reveal">
+        <span class="eyebrow">Fleet Inventory ({vesselsData.length} Models)</span>
+        <h2>Luxury Yachts by Category</h2>
+        <p class="subtitle">Select any yacht model below to inspect specifications, 3-photo gallery, and real-time charter pricing.</p>
+      </div>
+
+      <div class="fleet-categories-grid">
+        {groupedVessels.map((group) => (
+          <div class="fleet-cat-card anim-reveal">
+            <div class="cat-header">
+              <h3>
+                <a href={`/fleet/?cat=${encodeURIComponent(group.category)}`}>{group.category}</a>
+              </h3>
+              <span class="badge badge-gold">{group.vessels.length} Yachts</span>
+            </div>
+            <ul class="vessel-link-list">
+              {group.vessels.map((vessel) => (
+                <li>
+                  <a href={`/fleet/${vessel.slug}/`}>{vessel.name}</a>
+                  <span class="vessel-berth-tag">{vessel.baseBerths} berths</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .sitemap-hero {
+    background: linear-gradient(135deg, #0D1D2D 0%, #10243B 60%, #1A385C 100%);
+    color: var(--color-text-light);
+    padding: 4rem 0 3rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .sitemap-title {
+    color: var(--color-text-light);
+    margin-bottom: 0.75rem;
+  }
+
+  .sitemap-lead {
+    font-size: 1.1rem;
+    color: rgba(250, 248, 242, 0.85);
+    max-width: 720px;
+    margin-bottom: 1.5rem;
+  }
+
+  .sitemap-core-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+    margin-bottom: 4rem;
+  }
+
+  @media (min-width: 768px) {
+    .sitemap-core-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .sitemap-group-card,
+  .fleet-cat-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.75rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .group-heading {
+    font-size: 1.25rem;
+    color: var(--color-heading);
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 2px solid var(--color-gold);
+  }
+
+  .sitemap-links {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .sitemap-links li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .sitemap-links a {
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: var(--color-heading);
+  }
+
+  .sitemap-links a:hover {
+    color: var(--color-gold-hover);
+    text-decoration: underline;
+  }
+
+  .sitemap-links span {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+
+  .fleet-sitemap-section {
+    padding-top: 2rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .fleet-categories-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  @media (min-width: 768px) {
+    .fleet-categories-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .fleet-categories-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .cat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .cat-header h3 {
+    font-size: 1.2rem;
+  }
+
+  .vessel-link-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .vessel-link-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px dashed var(--color-border-subtle);
+  }
+
+  .vessel-link-list li:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .vessel-link-list a {
+    font-weight: 600;
+    color: var(--color-heading);
+  }
+
+  .vessel-link-list a:hover {
+    color: var(--color-gold-hover);
+  }
+
+  .vessel-berth-tag {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+</style>

@@ -1,0 +1,2471 @@
+---
+// src/pages/booking/index.astro — Beast YATCH Luxury Charter Checkout & Stripe Card Payment
+import Layout from '../../layouts/Layout.astro';
+import vesselsData from '../../data/vessels.json';
+---
+
+<Layout
+  title="Secure Charter Checkout • Beast YATCH"
+  description="Complete your South Florida luxury yacht charter reservation with authoritative pricing, live availability protection, and encrypted Stripe card checkout."
+>
+  <section class="checkout-hero">
+    <div class="container">
+      <div class="checkout-hero-top">
+        <a href="/cart/" class="back-cart-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Return to Trip Cart</span>
+        </a>
+        <span class="secure-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>256-Bit TLS &bull; Stripe Encrypted Checkout</span>
+        </span>
+      </div>
+
+      <span class="eyebrow" style="color: #D4B67E; margin-bottom: 0.35rem;">South Florida Luxury Charters</span>
+      <h1 class="checkout-hero-title">Charter Reservation &amp; Secure Checkout</h1>
+      <p class="checkout-hero-sub">
+        Review your itinerary, verify guest details, and lock your vessel dates with encrypted debit or credit card payment.
+      </p>
+
+      <!-- Visible 5-Stage Checkout Progress Indicator -->
+      <nav class="checkout-stepper" aria-label="Checkout Progress">
+        <ol class="stepper-list" id="checkout-stepper-list">
+          <li class="stepper-item is-active" data-step="1" aria-current="step">
+            <span class="stepper-num">1</span>
+            <span class="stepper-label">Booking Details</span>
+          </li>
+          <li class="stepper-item" data-step="2">
+            <span class="stepper-num">2</span>
+            <span class="stepper-label">Customer Info</span>
+          </li>
+          <li class="stepper-item" data-step="3">
+            <span class="stepper-num">3</span>
+            <span class="stepper-label">Booking Review</span>
+          </li>
+          <li class="stepper-item" data-step="4">
+            <span class="stepper-num">4</span>
+            <span class="stepper-label">Secure Payment</span>
+          </li>
+          <li class="stepper-item" data-step="5">
+            <span class="stepper-num">5</span>
+            <span class="stepper-label">Confirmation</span>
+          </li>
+        </ol>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Mobile Expandable Booking Summary Bar (< 960px) -->
+  <div class="mobile-summary-bar" id="mobile-summary-bar" style="display: none;">
+    <div class="container">
+      <button
+        type="button"
+        class="mobile-summary-toggle"
+        id="mobile-summary-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-summary-drawer"
+      >
+        <span class="mobile-summary-left">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+          </svg>
+          <span id="mobile-summary-toggle-label">Show Booking Summary</span>
+          <svg class="mobile-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </span>
+        <strong class="mobile-summary-total" id="mobile-summary-total">$0.00 USD</strong>
+      </button>
+      <div class="mobile-summary-drawer" id="mobile-summary-drawer" hidden>
+        <div id="mobile-summary-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container checkout-main-wrap">
+    <!-- Global Status / Cart Invalidation Banner -->
+    <div id="checkout-global-alert" class="alert alert-info" style="display: none;" role="status" aria-live="polite"></div>
+
+    <!-- Empty or Invalid Cart State -->
+    <div id="checkout-empty-state" class="checkout-empty-box" style="display: none;">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="empty-icon" aria-hidden="true">
+        <circle cx="9" cy="21" r="1"></circle>
+        <circle cx="20" cy="21" r="1"></circle>
+        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+      </svg>
+      <h2>No Charter Itinerary Ready for Checkout</h2>
+      <p>
+        Select a yacht from our 50-vessel South Florida fleet and configure at least a 3-calendar-day charter in your Trip Cart before proceeding to payment.
+      </p>
+      <div class="empty-actions">
+        <a href="/account/" class="btn btn-outline">My Bookings</a>
+        <a href="/cart/" class="btn btn-secondary">Open Trip Cart</a>
+        <a href="/fleet/" class="btn btn-gold">Explore Charter Fleet &rarr;</a>
+      </div>
+    </div>
+
+    <!-- Two-Column Responsive Checkout Grid -->
+    <div id="checkout-grid" class="checkout-grid" style="display: none;">
+      <!-- LEFT COLUMN: Checkout Stages -->
+      <div class="checkout-left-col">
+        <!-- Authentication Prerequisite Gate (shown when guest is not signed in) -->
+        <section id="auth-gate-card" class="checkout-card auth-gate-card" style="display: none;" aria-labelledby="auth-gate-heading">
+          <div class="card-step-header">
+            <span class="step-badge">Prerequisite</span>
+            <h2 id="auth-gate-heading" class="card-title">Sign In to Complete Your Reservation</h2>
+          </div>
+          <p class="card-lead" id="auth-gate-desc">
+            To protect your charter reservation, verify booking ownership, and deliver your official receipt, please sign in with your verified Beast YATCH account or continue with Google. Your Trip Cart is preserved automatically.
+          </p>
+          <div class="auth-gate-actions" id="auth-gate-buttons">
+            <a href="/login/?redirect=%2Fbooking%2F" id="gate-signin-link" class="btn btn-gold">
+              Sign In to Continue &rarr;
+            </a>
+            <a href="/api/v1/auth/google/start?redirect=%2Fbooking%2F" id="gate-google-link" class="btn btn-outline">
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </a>
+            <a href="/signup/?redirect=%2Fbooking%2F" id="gate-signup-link" class="btn btn-secondary">
+              Create Account
+            </a>
+          </div>
+        </section>
+
+        <!-- STAGE 1, 2 & 3 FORM: Booking Details, Customer Info, Special Requests & Agreements -->
+        <form id="checkout-prepare-form" novalidate style="display: none;">
+          <!-- SECTION 1: BOOKING DETAILS & OPTIONAL EXTRAS -->
+          <section class="checkout-card" id="section-booking-details" aria-labelledby="heading-booking-details">
+            <div class="card-step-header">
+              <div class="step-title-group">
+                <span class="step-badge">Step 1</span>
+                <h2 id="heading-booking-details" class="card-title">Booking Details &amp; Charter Schedule</h2>
+              </div>
+              <a data-cart-control href="/cart/" class="edit-cart-inline-link">Modify or Remove in Cart &rarr;</a>
+            </div>
+
+            <div id="checkout-items-detail-list" class="checkout-items-detail-list">
+              <!-- Populated with authoritative server-validated yacht items -->
+            </div>
+
+            <!-- Ineligible / Quote-Required / Conflict Warning -->
+            <div id="checkout-eligibility-warning" class="alert alert-error" style="display: none;" role="alert"></div>
+
+            <div data-cart-control class="form-row-3" style="margin-top: 1.25rem;">
+              <div class="form-group">
+                <label for="chk-departure-time" class="form-label">Departure Time *</label>
+                <select id="chk-departure-time" class="form-control">
+                  <option value="09:00">09:00 AM (Standard)</option>
+                  <option value="10:00">10:00 AM</option>
+                  <option value="11:00">11:00 AM</option>
+                  <option value="12:00">12:00 PM</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="chk-return-time" class="form-label">Return Time *</label>
+                <select id="chk-return-time" class="form-control">
+                  <option value="17:00">05:00 PM (Standard)</option>
+                  <option value="18:00">06:00 PM</option>
+                  <option value="19:00">07:00 PM</option>
+                  <option value="20:00">08:00 PM</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="chk-occasion" class="form-label">Charter Occasion</label>
+                <select id="chk-occasion" class="form-control">
+                  <option value="Private Luxury Cruise">Private Luxury Cruise</option>
+                  <option value="Celebration / Birthday">Celebration or Birthday</option>
+                  <option value="Family Getaway">Family Vacation / Getaway</option>
+                  <option value="Anniversary / Proposal">Anniversary or Proposal</option>
+                  <option value="Corporate Event">Executive / Corporate Charter</option>
+                  <option value="Custom Charter">Other Custom Charter</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Optional Concierge & Onboard Extras -->
+            <div data-cart-control class="extras-block">
+              <div class="extras-header">
+                <span class="form-label" style="margin-bottom: 0;">Optional Concierge &amp; Onboard Extras</span>
+                <span class="extras-hint">Recalculated server-side in real time</span>
+              </div>
+              <div id="chk-services-list" class="services-grid">
+                <span class="muted-note">Loading concierge extras...</span>
+              </div>
+            </div>
+
+            <!-- Authorized Promo / Discount Code -->
+            <div data-cart-control class="discount-row">
+              <div class="discount-input-group">
+                <label for="chk-discount-code" class="form-label">Authorized Charter Code (Optional)</label>
+                <div class="discount-controls">
+                  <input
+                    type="text"
+                    id="chk-discount-code"
+                    class="form-control"
+                    maxlength="64"
+                    placeholder="Enter authorized code"
+                    autocomplete="off"
+                  />
+                  <button type="button" id="chk-apply-discount-btn" class="btn btn-secondary btn-sm">
+                    Apply
+                  </button>
+                  <button type="button" id="chk-clear-discount-btn" class="btn btn-outline btn-sm" style="display: none;">
+                    Remove
+                  </button>
+                </div>
+                <span id="chk-discount-feedback" class="form-help" aria-live="polite"></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 2: CUSTOMER & BILLING INFORMATION -->
+          <section class="checkout-card" id="section-customer-info" aria-labelledby="heading-customer-info">
+            <div class="card-step-header">
+              <div class="step-title-group">
+                <span class="step-badge">Step 2</span>
+                <h2 id="heading-customer-info" class="card-title">Lead Guest &amp; Billing Information</h2>
+              </div>
+              <span class="verified-account-pill" id="verified-account-pill">Verified Account</span>
+            </div>
+
+            <p class="card-subnote">
+              Your authenticated profile details have been populated automatically. Confirm your mobile contact number and card billing postal code below.
+            </p>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="chk-first-name" class="form-label">First Name *</label>
+                <input
+                  type="text"
+                  id="chk-first-name"
+                  class="form-control"
+                  autocomplete="given-name"
+                  maxlength="80"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="chk-last-name" class="form-label">Last Name *</label>
+                <input
+                  type="text"
+                  id="chk-last-name"
+                  class="form-control"
+                  autocomplete="family-name"
+                  maxlength="80"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="chk-email" class="form-label">Verified Email Address *</label>
+                <input
+                  type="email"
+                  id="chk-email"
+                  class="form-control input-readonly"
+                  readonly
+                  aria-readonly="true"
+                  required
+                />
+                <span class="form-help">Confirmation &amp; payment receipt are delivered to your verified account email.</span>
+              </div>
+              <div class="form-group">
+                <label for="chk-phone" class="form-label">Mobile / Dockside Phone *</label>
+                <input
+                  type="tel"
+                  id="chk-phone"
+                  class="form-control"
+                  placeholder="+1 (305) 555-0199"
+                  autocomplete="tel"
+                  maxlength="40"
+                  required
+                />
+                <span class="form-help">Used by your Fort Lauderdale charter specialist for departure coordination.</span>
+              </div>
+            </div>
+
+            <div class="billing-subbox">
+              <h3 class="subbox-title">Cardholder Billing Address</h3>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="chk-billing-country" class="form-label">Country / Region *</label>
+                  <select id="chk-billing-country" class="form-control" autocomplete="country" required>
+                    <option value="US">United States (US)</option>
+                    <option value="CA">Canada (CA)</option>
+                    <option value="GB">United Kingdom (GB)</option>
+                    <option value="FR">France (FR)</option>
+                    <option value="DE">Germany (DE)</option>
+                    <option value="CH">Switzerland (CH)</option>
+                    <option value="IT">Italy (IT)</option>
+                    <option value="ES">Spain (ES)</option>
+                    <option value="AU">Australia (AU)</option>
+                    <option value="AE">United Arab Emirates (AE)</option>
+                    <option value="BR">Brazil (BR)</option>
+                    <option value="MX">Mexico (MX)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="chk-billing-postal" class="form-label">Billing ZIP / Postal Code *</label>
+                  <input
+                    type="text"
+                    id="chk-billing-postal"
+                    class="form-control"
+                    placeholder="e.g. 33312"
+                    autocomplete="postal-code"
+                    maxlength="20"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label for="chk-billing-line1" class="form-label">Street Address (Optional)</label>
+                  <input
+                    type="text"
+                    id="chk-billing-line1"
+                    class="form-control"
+                    placeholder="5420 Lagoon Drive"
+                    autocomplete="address-line1"
+                    maxlength="160"
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="chk-billing-city" class="form-label">City (Optional)</label>
+                  <input
+                    type="text"
+                    id="chk-billing-city"
+                    class="form-control"
+                    placeholder="Fort Lauderdale"
+                    autocomplete="address-level2"
+                    maxlength="100"
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="chk-billing-state" class="form-label">State / Province (Optional)</label>
+                  <input
+                    type="text"
+                    id="chk-billing-state"
+                    class="form-control"
+                    placeholder="FL"
+                    autocomplete="address-level1"
+                    maxlength="80"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 3: SPECIAL REQUESTS, REVIEW & REQUIRED AGREEMENTS -->
+          <section class="checkout-card" id="section-review-agreements" aria-labelledby="heading-review-agreements">
+            <div class="card-step-header">
+              <div class="step-title-group">
+                <span class="step-badge">Step 3</span>
+                <h2 id="heading-review-agreements" class="card-title">Special Requests &amp; Charter Agreements</h2>
+              </div>
+            </div>
+
+            <div data-cart-control class="form-group">
+              <label for="chk-special-requests" class="form-label">Special Requests, Provisioning &amp; Dietary Notes</label>
+              <textarea
+                id="chk-special-requests"
+                class="form-control"
+                rows="3"
+                maxlength="3000"
+                placeholder="Share preferred provisioning, dietary restrictions, celebration details, or preferred departure dock notes..."
+              ></textarea>
+            </div>
+
+            <div class="policy-review-box">
+              <h4>What Happens Next &amp; Charter Standards</h4>
+              <ul class="policy-bullets">
+                <li><strong>15-Minute Exclusive Hold:</strong> Clicking continue places a temporary availability hold on your selected yacht while you complete card authentication.</li>
+                <li><strong>3-Day Minimum Standard:</strong> All charters adhere to our 3-calendar-day South Florida minimum (<code>America/New_York</code> calendar). Both adults and children count toward USCG passenger capacity.</li>
+                <li><strong>Weather &amp; Rescheduling Protection:</strong> Severe weather or Small Craft Advisories deemed unsafe by your assigned USCG Master Captain qualify for penalty-free rescheduling to an alternative mutually agreeable 3-day window.</li>
+                <li><strong>Transparent Settlement:</strong> Your card is charged the exact USD total shown in your summary. Customary crew gratuity, extended offshore fuel, and special dockage requests are coordinated transparently prior to boarding.</li>
+              </ul>
+            </div>
+
+            <label class="agreement-check-row" for="chk-terms-accepted">
+              <input type="checkbox" id="chk-terms-accepted" required />
+              <span>
+                I have reviewed my yacht selection, charter dates, guest count, and itemized USD total, and I agree to the <a href="/terms/" target="_blank" rel="noopener">Beast YATCH Terms &amp; Conditions</a> and Weather &amp; Cancellation Policy. *
+              </span>
+            </label>
+
+            <div id="prepare-form-error" class="alert alert-error" style="display: none; margin-top: 1rem;" role="alert"></div>
+
+            <div class="stage-actions-row">
+              <a data-checkout-back href="/cart/" class="btn btn-outline">
+                &larr; Return to Cart
+              </a>
+              <button type="submit" id="lock-continue-btn" class="btn btn-gold btn-lg">
+                Continue to Stripe payment &rarr;
+              </button>
+            </div>
+          </section>
+        </form>
+
+        <!-- SECTION 4: SECURE STRIPE CARD PAYMENT -->
+        <section class="checkout-card payment-stage-card" id="section-stripe-payment" style="display: none;" aria-labelledby="heading-stripe-payment">
+          <div class="card-step-header">
+            <div class="step-title-group">
+              <span class="step-badge step-badge-gold">Step 4</span>
+              <h2 id="heading-stripe-payment" class="card-title">Secure Debit &amp; Credit Card Payment</h2>
+            </div>
+            <div class="hold-timer-pill" id="hold-timer-pill" aria-live="off">
+              Hold active: <strong id="hold-timer-text">15:00</strong>
+            </div>
+          </div>
+
+          <div class="locked-review-banner" id="locked-review-banner">
+            <div>
+              <strong id="locked-ref-label">Reservation Hold Locked</strong>
+              <p id="locked-guest-summary" class="locked-guest-summary"></p>
+            </div>
+            <button type="button" id="unlock-edit-btn" class="btn btn-outline btn-sm">
+              Edit Guest / Extras
+            </button>
+          </div>
+
+          <p class="stripe-security-note">
+            Enter your debit or credit card details below. Payment fields are hosted directly by <strong>Stripe</strong> with 3D Secure cardholder authentication—raw card numbers and security codes never touch Beast YATCH servers.
+          </p>
+
+          <form id="stripe-payment-form">
+            <div id="stripe-element-container" class="stripe-element-box">
+              <div id="stripe-payment-element"></div>
+            </div>
+
+            <div id="stripe-payment-error" class="alert alert-error" style="display: none; margin-top: 1rem;" role="alert" aria-live="assertive"></div>
+
+            <div class="payment-submit-row">
+              <button type="submit" id="stripe-pay-btn" class="btn btn-gold btn-lg btn-pay-full">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span id="stripe-pay-btn-label">Complete Secure Payment</span>
+              </button>
+            </div>
+
+            <div class="payment-secondary-actions">
+              <button type="button" id="cancel-checkout-btn" class="link-cancel-checkout">
+                Cancel Hold &amp; Return to Trip Cart
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: Sticky Authoritative Booking Summary -->
+      <aside class="checkout-right-col" aria-label="Charter Booking Summary">
+        <div class="summary-sticky-card" id="desktop-summary-card">
+          <div class="summary-card-header">
+            <h3>Booking Summary</h3>
+            <span class="summary-count-pill" id="summary-vessel-count">1 Yacht</span>
+          </div>
+          <div id="desktop-summary-content">
+            <!-- Dynamically rendered with yacht photo, model, dates, guests, extras, itemized breakdown, and final total -->
+          </div>
+          <div class="summary-trust-footer">
+            <div class="trust-row">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+              <span>Authoritative Server-Verified USD Pricing</span>
+            </div>
+            <div class="trust-row">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Double-Booking &amp; 3D Secure Protected</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script id="checkout-vessels-json" type="application/json" set:html={JSON.stringify(vesselsData)}></script>
+</Layout>
+
+<style>
+  .checkout-hero {
+    background-color: var(--color-navy);
+    background-image: var(--color-hero-gradient);
+    color: var(--color-text-light);
+    padding: 2.25rem 0 1.85rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .checkout-hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .back-cart-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #D4B67E;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .back-cart-link:hover {
+    color: #FFFFFF;
+  }
+
+  .secure-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: rgba(250, 248, 242, 0.9);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(212, 182, 126, 0.3);
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .checkout-hero-title {
+    color: var(--color-text-light);
+    font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+    margin-bottom: 0.45rem;
+  }
+
+  .checkout-hero-sub {
+    color: rgba(250, 248, 242, 0.82);
+    font-size: 0.98rem;
+    max-width: 680px;
+    margin-bottom: 1.5rem;
+  }
+
+  /* 5-Stage Progress Stepper */
+  .checkout-stepper {
+    border-top: 1px solid rgba(212, 182, 126, 0.2);
+    padding-top: 1.15rem;
+  }
+
+  .stepper-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .stepper-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: rgba(250, 248, 242, 0.55);
+    font-weight: 600;
+  }
+
+  .stepper-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(250, 248, 242, 0.3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .stepper-item.is-active {
+    color: #FFFFFF;
+  }
+  .stepper-item.is-active .stepper-num {
+    background: var(--color-gold);
+    border-color: var(--color-gold);
+    color: #0C0E13;
+  }
+
+  .stepper-item.is-complete {
+    color: #D4B67E;
+  }
+  .stepper-item.is-complete .stepper-num {
+    background: rgba(180, 147, 83, 0.22);
+    border-color: #D4B67E;
+    color: #D4B67E;
+  }
+
+  @media (max-width: 720px) {
+    .stepper-label {
+      display: none;
+    }
+    .stepper-item {
+      justify-content: center;
+    }
+    .stepper-item.is-active .stepper-label {
+      display: inline;
+      font-size: 0.76rem;
+      white-space: nowrap;
+    }
+    .stepper-list {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  }
+
+  /* Mobile Expandable Summary Bar */
+  .mobile-summary-bar {
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    position: sticky;
+    top: 72px;
+    z-index: 85;
+    box-shadow: var(--shadow-sm);
+  }
+
+  @media (min-width: 960px) {
+    .mobile-summary-bar {
+      display: none !important;
+    }
+  }
+
+  .mobile-summary-toggle {
+    width: 100%;
+    min-height: 52px;
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 0;
+    color: var(--color-heading);
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+    cursor: pointer;
+  }
+
+  .mobile-summary-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    color: var(--color-gold-hover);
+  }
+
+  .mobile-summary-total {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--color-heading);
+  }
+
+  .mobile-summary-drawer {
+    padding: 0.5rem 0 1.25rem 0;
+    border-top: 1px solid var(--color-border-subtle);
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  /* Main Layout */
+  .checkout-main-wrap {
+    padding-top: 2.25rem;
+    padding-bottom: 4rem;
+  }
+
+  .checkout-empty-box {
+    text-align: center;
+    max-width: 580px;
+    margin: 2rem auto;
+    padding: 3.5rem 1.75rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .empty-icon {
+    margin: 0 auto 1rem auto;
+    color: var(--color-gold);
+  }
+
+  .checkout-empty-box h2 {
+    font-size: 1.5rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .checkout-empty-box p {
+    color: var(--color-text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+  }
+
+  .checkout-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (min-width: 960px) {
+    .checkout-grid {
+      grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.95fr);
+      gap: 2.25rem;
+    }
+  }
+
+  .checkout-left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  #checkout-prepare-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .checkout-right-col {
+    display: none;
+  }
+
+  @media (min-width: 960px) {
+    .checkout-right-col {
+      display: block;
+      position: sticky;
+      top: 102px;
+    }
+  }
+
+  .checkout-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    padding: clamp(1.25rem, 2.5vw, 1.85rem);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .payment-stage-card {
+    border-color: var(--color-gold);
+    box-shadow: var(--shadow-md);
+  }
+
+  .card-step-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 0.95rem;
+    margin-bottom: 1.15rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .step-title-group {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .step-badge {
+    background: var(--color-navy);
+    color: var(--color-text-light);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    padding: 0.22rem 0.55rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .step-badge-gold {
+    background: var(--color-gold);
+    color: #0C0E13;
+  }
+
+  .card-title {
+    font-size: 1.3rem;
+    margin: 0;
+  }
+
+  .card-lead,
+  .card-subnote {
+    font-size: 0.92rem;
+    color: var(--color-text-muted);
+    margin-bottom: 1.25rem;
+  }
+
+  .edit-cart-inline-link {
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--color-gold-hover);
+  }
+
+  .auth-gate-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .verified-account-pill {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--color-success);
+    background: var(--color-success-bg);
+    border: 1px solid rgba(36, 87, 64, 0.25);
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+  }
+
+  /* Itinerary Item Cards in Left Column */
+  .checkout-items-detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  :global(.chk-vessel-item) {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  @media (min-width: 600px) {
+    :global(.chk-vessel-item) {
+      grid-template-columns: 150px 1fr;
+    }
+  }
+
+  :global(.chk-vessel-thumb) {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--color-navy-surface);
+  }
+
+  :global(.chk-vessel-thumb img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  :global(.chk-vessel-meta-grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 0.45rem 0.85rem;
+    font-size: 0.84rem;
+    color: var(--color-text-muted);
+    margin-top: 0.5rem;
+  }
+
+  :global(.chk-vessel-meta-grid strong) {
+    color: var(--color-heading);
+  }
+
+  :global(.chk-restriction-note) {
+    margin-top: 0.55rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    padding-top: 0.45rem;
+    border-top: 1px dashed var(--color-border-subtle);
+  }
+
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .form-row-3 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .form-row-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .form-row-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .input-readonly {
+    background-color: var(--color-surface-subtle);
+    cursor: not-allowed;
+    opacity: 0.92;
+  }
+
+  .extras-block {
+    margin-top: 0.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .extras-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .extras-hint {
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+  }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  @media (min-width: 640px) {
+    .services-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  :global(.service-option-card) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.75rem 0.85rem;
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+
+  :global(.service-option-card:hover) {
+    border-color: var(--color-gold);
+  }
+
+  :global(.service-option-card input) {
+    margin-top: 0.22rem;
+    accent-color: var(--color-gold);
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  .discount-row {
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .discount-controls {
+    display: flex;
+    gap: 0.5rem;
+    max-width: 420px;
+  }
+
+  .billing-subbox {
+    margin-top: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .subbox-title {
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--color-gold-hover);
+    margin-bottom: 0.85rem;
+  }
+
+  .policy-review-box {
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.15rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .policy-review-box h4 {
+    font-size: 1rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .policy-bullets {
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    font-size: 0.84rem;
+    color: var(--color-ink);
+  }
+
+  .agreement-check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.9rem 1rem;
+    background: var(--color-gold-light);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .agreement-check-row input {
+    margin-top: 0.25rem;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-gold);
+    flex-shrink: 0;
+  }
+
+  .agreement-check-row a {
+    color: var(--color-gold-hover);
+    text-decoration: underline;
+    font-weight: 600;
+  }
+
+  .stage-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 1.35rem;
+  }
+
+  .btn-lg {
+    min-height: 48px;
+    padding: 0.85rem 1.65rem;
+    font-size: 0.98rem;
+  }
+
+  /* Stripe Payment Section */
+  .hold-timer-pill {
+    font-size: 0.8rem;
+    background: var(--color-gold-light);
+    border: 1px solid var(--color-border);
+    color: var(--color-heading);
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+  }
+
+  .locked-review-banner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    margin-bottom: 1rem;
+    font-size: 0.86rem;
+  }
+
+  .locked-guest-summary {
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+    margin-top: 0.2rem;
+  }
+
+  .stripe-security-note {
+    font-size: 0.86rem;
+    color: var(--color-text-muted);
+    margin-bottom: 1rem;
+  }
+
+  .stripe-element-box {
+    padding: 1.1rem;
+    background: var(--color-base);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    min-height: 120px;
+  }
+
+  .payment-submit-row {
+    margin-top: 1.25rem;
+  }
+
+  .btn-pay-full {
+    width: 100%;
+    font-size: 1.02rem;
+  }
+
+  .payment-secondary-actions {
+    margin-top: 0.9rem;
+    text-align: center;
+  }
+
+  .link-cancel-checkout {
+    background: none;
+    border: none;
+    color: var(--color-text-muted);
+    font-size: 0.84rem;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0.35rem;
+  }
+  .link-cancel-checkout:hover {
+    color: var(--color-error);
+  }
+
+  /* Right Column Summary Card */
+  .summary-sticky-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-gold);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-md);
+  }
+
+  .summary-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.85rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .summary-card-header h3 {
+    font-size: 1.25rem;
+    margin: 0;
+  }
+
+  .summary-count-pill {
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: var(--color-gold-light);
+    color: var(--color-heading);
+    border: 1px solid var(--color-border);
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+  }
+
+  :global(.sum-yacht-card) {
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  :global(.sum-yacht-photo) {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+    background: var(--color-navy-surface);
+  }
+
+  :global(.sum-yacht-photo img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  :global(.sum-yacht-title) {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-heading);
+    margin-bottom: 0.25rem;
+  }
+
+  :global(.sum-yacht-sub) {
+    font-size: 0.8rem;
+    color: var(--color-gold-hover);
+    font-weight: 600;
+    margin-bottom: 0.55rem;
+  }
+
+  :global(.sum-kv-list) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.83rem;
+  }
+
+  :global(.sum-kv-row) {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  :global(.sum-kv-row span:first-child) {
+    color: var(--color-text-muted);
+  }
+
+  :global(.sum-kv-row strong) {
+    color: var(--color-heading);
+    text-align: right;
+  }
+
+  :global(.sum-breakdown) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    padding-top: 0.25rem;
+  }
+
+  :global(.sum-line) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  :global(.sum-line-label) {
+    color: var(--color-text-muted);
+  }
+
+  :global(.sum-line-val) {
+    font-weight: 600;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  :global(.sum-line-discount .sum-line-val) {
+    color: var(--color-success);
+  }
+
+  :global(.sum-grand-row) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 0.65rem;
+    padding-top: 0.85rem;
+    border-top: 2px solid var(--color-border);
+  }
+
+  :global(.sum-grand-label) {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-heading);
+  }
+
+  :global(.sum-grand-val) {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: var(--color-heading);
+  }
+
+  .summary-trust-footer {
+    margin-top: 1.15rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--color-border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+  }
+
+  .trust-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .trust-row svg {
+    color: var(--color-gold);
+    flex-shrink: 0;
+  }
+
+  .muted-note {
+    font-size: 0.84rem;
+    color: var(--color-text-muted);
+  }
+</style>
+
+<script>
+  import type { ApiPricingQuote } from '../../scripts/api';
+  import { loadStripe, type Stripe, type StripeElements, type StripePaymentElement } from '@stripe/stripe-js';
+  import {
+    apiFetch,
+    cancelCheckoutSession,
+    createCheckoutSession,
+    fetchAdditionalServices,
+    fetchAvailabilityCheck,
+    fetchCheckoutPreview,
+    fetchPricingQuote,
+    setStoredCsrfToken,
+    verifyCheckoutPayment,
+    type ApiServiceOption,
+    type CheckoutCartItemPayload,
+    type CheckoutPreviewResponse,
+    type CreateCheckoutSessionResponse
+  } from '../../scripts/api';
+  import { getSavedTrips, type TripPlan } from '../../scripts/cart';
+
+  const vesselsEl = document.getElementById('checkout-vessels-json');
+  const staticVessels: any[] = vesselsEl ? JSON.parse(vesselsEl.textContent || '[]') : [];
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const bookingId = urlParams.get('booking');
+  const filterTripId = urlParams.get('tripId') || '';
+
+  const emptyState = document.getElementById('checkout-empty-state');
+  const checkoutGrid = document.getElementById('checkout-grid');
+  const mobileSummaryBar = document.getElementById('mobile-summary-bar');
+  const mobileSummaryToggle = document.getElementById('mobile-summary-toggle');
+  const mobileSummaryLabel = document.getElementById('mobile-summary-toggle-label');
+  const mobileSummaryTotal = document.getElementById('mobile-summary-total');
+  const mobileSummaryDrawer = document.getElementById('mobile-summary-drawer');
+  const mobileSummaryContent = document.getElementById('mobile-summary-content');
+  const desktopSummaryContent = document.getElementById('desktop-summary-content');
+  const summaryVesselCount = document.getElementById('summary-vessel-count');
+  const globalAlert = document.getElementById('checkout-global-alert');
+
+  const authGateCard = document.getElementById('auth-gate-card');
+  const authGateDesc = document.getElementById('auth-gate-desc');
+  const authGateButtons = document.getElementById('auth-gate-buttons');
+  const prepareForm = document.getElementById('checkout-prepare-form') as HTMLFormElement | null;
+  const itemsDetailList = document.getElementById('checkout-items-detail-list');
+  const eligibilityWarning = document.getElementById('checkout-eligibility-warning');
+  const prepareFormError = document.getElementById('prepare-form-error');
+  const lockContinueBtn = document.getElementById('lock-continue-btn') as HTMLButtonElement | null;
+
+  const paymentSection = document.getElementById('section-stripe-payment');
+  const stripePaymentForm = document.getElementById('stripe-payment-form') as HTMLFormElement | null;
+  const stripePaymentError = document.getElementById('stripe-payment-error');
+  const stripePayBtn = document.getElementById('stripe-pay-btn') as HTMLButtonElement | null;
+  const stripePayBtnLabel = document.getElementById('stripe-pay-btn-label');
+  const unlockEditBtn = document.getElementById('unlock-edit-btn');
+  const cancelCheckoutBtn = document.getElementById('cancel-checkout-btn');
+  const holdTimerText = document.getElementById('hold-timer-text');
+  const lockedRefLabel = document.getElementById('locked-ref-label');
+  const lockedGuestSummary = document.getElementById('locked-guest-summary');
+
+  const depSelect = document.getElementById('chk-departure-time') as HTMLSelectElement | null;
+  const retSelect = document.getElementById('chk-return-time') as HTMLSelectElement | null;
+  const occasionSelect = document.getElementById('chk-occasion') as HTMLSelectElement | null;
+  const discountInput = document.getElementById('chk-discount-code') as HTMLInputElement | null;
+  const applyDiscountBtn = document.getElementById('chk-apply-discount-btn');
+  const clearDiscountBtn = document.getElementById('chk-clear-discount-btn');
+  const discountFeedback = document.getElementById('chk-discount-feedback');
+
+  const firstNameInput = document.getElementById('chk-first-name') as HTMLInputElement | null;
+  const lastNameInput = document.getElementById('chk-last-name') as HTMLInputElement | null;
+  const emailInput = document.getElementById('chk-email') as HTMLInputElement | null;
+  const phoneInput = document.getElementById('chk-phone') as HTMLInputElement | null;
+  const billingCountryInput = document.getElementById('chk-billing-country') as HTMLSelectElement | null;
+  const billingPostalInput = document.getElementById('chk-billing-postal') as HTMLInputElement | null;
+  const billingLine1Input = document.getElementById('chk-billing-line1') as HTMLInputElement | null;
+  const billingCityInput = document.getElementById('chk-billing-city') as HTMLInputElement | null;
+  const billingStateInput = document.getElementById('chk-billing-state') as HTMLInputElement | null;
+  const specialRequestsInput = document.getElementById('chk-special-requests') as HTMLTextAreaElement | null;
+  const termsCheckbox = document.getElementById('chk-terms-accepted') as HTMLInputElement | null;
+
+  let currentClientUser: any = null;
+  let availableServices: ApiServiceOption[] = [];
+  let appliedDiscountCode = '';
+  let latestPreview: CheckoutPreviewResponse | null = null;
+  let activeCheckout: CreateCheckoutSessionResponse | null = null;
+  let lastLocalCartKey = '';
+  let isPaymentSubmitting = false;
+
+  let stripeInstance: Stripe | null = null;
+  let stripeElements: StripeElements | null = null;
+  let paymentElement: StripePaymentElement | null = null;
+  let holdCountdownInterval: number | null = null;
+
+  function esc(val: unknown): string {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatUsdCents(cents: number): string {
+    return (
+      '$' +
+      (cents / 100).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) +
+      ' USD'
+    );
+  }
+
+  function getSelectedCartTrips(): TripPlan[] {
+    if (bookingId !== null) return [];
+    const all = getSavedTrips();
+    if (filterTripId) {
+      return all.filter((t) => t.id === filterTripId);
+    }
+    return all;
+  }
+
+  function computeLocalCartSignature(trips: TripPlan[]): string {
+    return JSON.stringify(
+      trips.map((t) => ({
+        id: t.id,
+        slug: t.vesselSlug,
+        dest: t.destination,
+        s: t.startDate,
+        e: t.endDate,
+        a: t.adults,
+        c: t.children,
+        st: t.charterStyle
+      }))
+    );
+  }
+
+  function setStepperStage(activeStage: 1 | 2 | 3 | 4 | 5) {
+    document.querySelectorAll<HTMLElement>('#checkout-stepper-list .stepper-item').forEach((item) => {
+      const stepNum = Number(item.dataset.step || '1');
+      item.classList.remove('is-active', 'is-complete');
+      item.removeAttribute('aria-current');
+      if (stepNum < activeStage) {
+        item.classList.add('is-complete');
+      } else if (stepNum === activeStage) {
+        item.classList.add('is-active');
+        item.setAttribute('aria-current', 'step');
+      }
+    });
+  }
+
+  function showGlobalAlert(msg: string | null) {
+    if (!globalAlert) return;
+    if (!msg) {
+      globalAlert.style.display = 'none';
+      globalAlert.textContent = '';
+    } else {
+      globalAlert.textContent = msg;
+      globalAlert.style.display = 'block';
+    }
+  }
+
+  function getSelectedServiceIds(): string[] {
+    return Array.from(
+      document.querySelectorAll<HTMLInputElement>('.chk-service-checkbox:checked')
+    ).map((cb) => cb.value);
+  }
+
+  function buildCheckoutItemsPayload(trips: TripPlan[]): CheckoutCartItemPayload[] {
+    const dep = depSelect?.value || '09:00';
+    const ret = retSelect?.value || '17:00';
+    return trips.map((t) => ({
+      cartItemId: t.id,
+      yacht: t.vesselSlug,
+      destination: t.destination,
+      startDate: t.startDate,
+      endDate: t.endDate,
+      departureTime: dep,
+      returnTime: ret,
+      adults: Number(t.adults) || 2,
+      children: Number(t.children) || 0,
+      charterStyle: (t.charterStyle || 'day').toUpperCase() === 'OVERNIGHT' ? 'OVERNIGHT' : 'DAY'
+    }));
+  }
+
+  function checkoutSelection(trips: TripPlan[]) {
+    if (bookingId !== null) return { bookingId };
+    return {
+      items: buildCheckoutItemsPayload(trips),
+      serviceIds: getSelectedServiceIds(),
+      discountCode: appliedDiscountCode || undefined
+    };
+  }
+
+  function getStripeAppearance() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+      theme: (isDark ? 'night' : 'stripe') as 'night' | 'stripe',
+      variables: {
+        colorPrimary: isDark ? '#C8AA72' : '#121E2E',
+        colorBackground: isDark ? '#171D29' : '#FFFFFF',
+        colorText: isDark ? '#F3F1EC' : '#273242',
+        colorDanger: isDark ? '#F29B9B' : '#A63333',
+        fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        borderRadius: '4px'
+      }
+    };
+  }
+
+  function stopHoldCountdown() {
+    if (holdCountdownInterval !== null) {
+      window.clearInterval(holdCountdownInterval);
+      holdCountdownInterval = null;
+    }
+  }
+
+  function startHoldCountdown(isoExpiresAt: string) {
+    stopHoldCountdown();
+    const targetMs = new Date(isoExpiresAt).getTime();
+
+    const tick = () => {
+      const diffSec = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+      const mins = Math.floor(diffSec / 60);
+      const secs = diffSec % 60;
+      if (holdTimerText) {
+        holdTimerText.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      if (diffSec <= 0) {
+        stopHoldCountdown();
+        handleExpiredHoldUI();
+      }
+    };
+
+    tick();
+    holdCountdownInterval = window.setInterval(tick, 1000);
+  }
+
+  function unmountStripePaymentElement() {
+    stopHoldCountdown();
+    if (paymentElement) {
+      try {
+        paymentElement.destroy();
+      } catch {}
+      paymentElement = null;
+    }
+    stripeElements = null;
+  }
+
+  function handleExpiredHoldUI() {
+    unmountStripePaymentElement();
+    activeCheckout = null;
+    if (paymentSection) paymentSection.style.display = 'none';
+    if (prepareForm) prepareForm.style.display = 'flex';
+    setStepperStage(3);
+    showGlobalAlert(
+      'Your 15-minute reservation hold expired before payment was completed. Review your itinerary and click Continue to re-verify live availability.'
+    );
+    void refreshAuthoritativePreview();
+  }
+
+  // Mobile Summary Drawer Toggle
+  mobileSummaryToggle?.addEventListener('click', () => {
+    if (!mobileSummaryDrawer) return;
+    const willOpen = mobileSummaryDrawer.hidden;
+    mobileSummaryDrawer.hidden = !willOpen;
+    mobileSummaryToggle.setAttribute('aria-expanded', String(willOpen));
+    if (mobileSummaryLabel) {
+      mobileSummaryLabel.textContent = willOpen ? 'Hide Booking Summary' : 'Show Booking Summary';
+    }
+  });
+
+  function renderSummaryHtml(preview: CheckoutPreviewResponse): string {
+    const selectedServices = new Map<string, ApiPricingQuote['services'][number]>();
+    for (const item of preview.items) {
+      for (const service of item.quote.services) {
+        const existing = selectedServices.get(service.serviceId);
+        if (existing) {
+          existing.quantity += service.quantity;
+          existing.totalCents += service.totalCents;
+        } else {
+          selectedServices.set(service.serviceId, { ...service });
+        }
+      }
+    }
+    const vesselsHtml = preview.items
+      .map((it) => {
+        const styleText =
+          it.charterStyle === 'OVERNIGHT' ? 'Overnight Continuous Hire' : 'Day Hire (8 hrs/day)';
+        const fallbackSvg = `/catalog/${esc(it.yacht.slug)}/1.svg`;
+        const itemPrice =
+          it.quote.totalCents > 0 ? formatUsdCents(it.quote.baseRateCents) : 'Quote Required';
+
+        return `
+          <div class="sum-yacht-card">
+            <div class="sum-yacht-photo">
+              <img
+                src="${esc(it.yacht.primaryImageUrl)}"
+                alt="${esc(it.yacht.name)}"
+                onerror="this.onerror=null;this.src='${fallbackSvg}';"
+              />
+            </div>
+            <div class="sum-yacht-title">${esc(it.yacht.name)}</div>
+            <div class="sum-yacht-sub">
+              ${esc(it.yacht.category)}${it.yacht.builder ? ` &bull; ${esc(it.yacht.builder)}` : ''}${it.yacht.lengthFt ? ` &bull; ${it.yacht.lengthFt} ft` : ''}
+            </div>
+            <div class="sum-kv-list">
+              <div class="sum-kv-row">
+                <span>Destination</span>
+                <strong>${esc(it.destination.displayName)}${it.destination.marinaName ? ` (${esc(it.destination.marinaName)})` : ''}</strong>
+              </div>
+              <div class="sum-kv-row">
+                <span>Charter Dates</span>
+                <strong>${esc(it.startDate)} &rarr; ${esc(it.endDate)}</strong>
+              </div>
+              <div class="sum-kv-row">
+                <span>Duration &amp; Schedule</span>
+                <strong>${it.durationDays} calendar days (${esc(it.departureTime)}–${esc(it.returnTime)})</strong>
+              </div>
+              <div class="sum-kv-row">
+                <span>Charter Style</span>
+                <strong>${styleText}</strong>
+              </div>
+              <div class="sum-kv-row">
+                <span>Guests</span>
+                <strong>${it.totalGuests} guests (${it.adults}A, ${it.children}C)</strong>
+              </div>
+              <div class="sum-kv-row">
+                <span>Vessel Base</span>
+                <strong>${itemPrice}</strong>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const t = preview.totals;
+    const extrasLines = Array.from(selectedServices.values())
+      .map(
+        (s) => `
+        <div class="sum-line">
+          <span class="sum-line-label">${esc(s.name)} (&times;${s.quantity})</span>
+          <span class="sum-line-val">${formatUsdCents(s.totalCents)}</span>
+        </div>
+      `
+      )
+      .join('');
+
+    return `
+      ${vesselsHtml}
+      <div class="sum-breakdown">
+        <div class="sum-line">
+          <span class="sum-line-label">Charter Base (${preview.items.length} ${preview.items.length === 1 ? 'vessel' : 'vessels'})</span>
+          <span class="sum-line-val">${formatUsdCents(t.baseRateCents)}</span>
+        </div>
+        ${
+          t.seasonalAdjustmentCents !== 0
+            ? `<div class="sum-line"><span class="sum-line-label">Seasonal Adjustment</span><span class="sum-line-val">${formatUsdCents(t.seasonalAdjustmentCents)}</span></div>`
+            : ''
+        }
+        ${
+          t.weekendAdjustmentCents !== 0
+            ? `<div class="sum-line"><span class="sum-line-label">Weekend Adjustment</span><span class="sum-line-val">${formatUsdCents(t.weekendAdjustmentCents)}</span></div>`
+            : ''
+        }
+        ${
+          t.guestSurchargeCents !== 0
+            ? `<div class="sum-line"><span class="sum-line-label">Passenger Tier Adjustment</span><span class="sum-line-val">${formatUsdCents(t.guestSurchargeCents)}</span></div>`
+            : ''
+        }
+        ${
+          selectedServices.size > 0
+            ? extrasLines
+            : `<div class="sum-line"><span class="sum-line-label">Optional Concierge Extras</span><span class="sum-line-val">$0.00 USD</span></div>`
+        }
+        ${
+          t.discountCents > 0
+            ? `<div class="sum-line sum-line-discount"><span class="sum-line-label">Authorized Discount${appliedDiscountCode ? ` (${esc(appliedDiscountCode)})` : ''}</span><span class="sum-line-val">-${formatUsdCents(t.discountCents)}</span></div>`
+            : ''
+        }
+        ${
+          t.taxCents > 0
+            ? `<div class="sum-line"><span class="sum-line-label">Applicable Charter Tax / Fee</span><span class="sum-line-val">${formatUsdCents(t.taxCents)}</span></div>`
+            : ''
+        }
+        <div class="sum-grand-row">
+          <span class="sum-grand-label">Final Booking Total</span>
+          <span class="sum-grand-val">${t.totalCents > 0 ? formatUsdCents(t.totalCents) : 'Quote Required'}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLeftItemsList(preview: CheckoutPreviewResponse) {
+    if (!itemsDetailList) return;
+    itemsDetailList.innerHTML = preview.items
+      .map((it) => {
+        const fallbackSvg = `/catalog/${esc(it.yacht.slug)}/1.svg`;
+        const styleText =
+          it.charterStyle === 'OVERNIGHT' ? 'Overnight Continuous Hire' : 'Day Hire (8 hrs/day, nights ashore)';
+        const capacityInfo =
+          it.charterStyle === 'OVERNIGHT'
+            ? `Berth capacity: ${it.yacht.baseBerths} standard / ${it.yacht.maxBerths} max berths`
+            : `Day capacity: up to ${it.yacht.maxDayGuests || Math.max(12, it.yacht.maxBerths || 0)} verified guests`;
+
+        return `
+          <article class="chk-vessel-item">
+            <div class="chk-vessel-thumb">
+              <img
+                src="${esc(it.yacht.primaryImageUrl)}"
+                alt="${esc(it.yacht.name)}"
+                onerror="this.onerror=null;this.src='${fallbackSvg}';"
+              />
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;flex-wrap:wrap;">
+                <div>
+                  <span class="badge badge-navy">${esc(it.yacht.category)}</span>
+                  <span class="badge badge-gold">${esc(it.destination.displayName)}</span>
+                  <h3 style="font-size:1.15rem;margin-top:0.35rem;">
+                    <a href="/fleet/${esc(it.yacht.slug)}/">${esc(it.yacht.name)}</a>
+                  </h3>
+                </div>
+                <strong style="font-size:1.1rem;color:var(--color-heading);">
+                  ${it.quote.totalCents > 0 ? formatUsdCents(it.quote.totalCents) : 'Quote Required'}
+                </strong>
+              </div>
+
+              <div class="chk-vessel-meta-grid">
+                <div>Dates: <strong>${esc(it.startDate)} to ${esc(it.endDate)}</strong></div>
+                <div>Duration: <strong>${it.durationDays} days</strong> (Min ${it.yacht.minCharterDays}d)</div>
+                <div>Passengers: <strong>${it.totalGuests} guests</strong> (${it.adults} adults, ${it.children} children)</div>
+                <div>Style: <strong>${styleText}</strong></div>
+              </div>
+
+              <div class="chk-restriction-note">
+                <strong>Applicable Rules:</strong> ${esc(capacityInfo)}.
+                ${it.ineligibleReason ? `<br/><strong style="color:var(--color-error);">${esc(it.ineligibleReason)}</strong>` : ''}
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
+  function applyPreviewToUI(preview: CheckoutPreviewResponse) {
+    latestPreview = preview;
+    const summaryHtml = renderSummaryHtml(preview);
+    if (desktopSummaryContent) desktopSummaryContent.innerHTML = summaryHtml;
+    if (mobileSummaryContent) mobileSummaryContent.innerHTML = summaryHtml;
+    if (summaryVesselCount) {
+      summaryVesselCount.textContent = `${preview.items.length} Yacht${preview.items.length === 1 ? '' : 's'}`;
+    }
+    const formattedGrand =
+      preview.totals.totalCents > 0 ? formatUsdCents(preview.totals.totalCents) : 'Quote Required';
+    if (mobileSummaryTotal) mobileSummaryTotal.textContent = formattedGrand;
+    if (stripePayBtnLabel && !isPaymentSubmitting) {
+      stripePayBtnLabel.textContent = `Pay ${formattedGrand} & Confirm Charter`;
+    }
+
+    renderLeftItemsList(preview);
+    if (preview.existingBooking && summaryVesselCount) {
+      summaryVesselCount.textContent = preview.existingBooking.referenceCode;
+    }
+
+    if (eligibilityWarning && lockContinueBtn) {
+      if (!preview.checkoutEligible) {
+        eligibilityWarning.innerHTML = `
+          <strong>Instant Card Checkout Unavailable for Current Selection:</strong><br/>
+          ${preview.ineligibleReasons.map((r) => esc(r)).join('<br/>')}
+          <div style="margin-top:0.65rem;display:flex;gap:0.6rem;flex-wrap:wrap;">
+            ${bookingId !== null
+              ? '<a href="/account/" class="btn btn-secondary btn-sm">My Bookings</a>'
+              : '<a href="/cart/" class="btn btn-secondary btn-sm">Adjust Itinerary in Trip Cart</a>'}
+          </div>
+        `;
+        eligibilityWarning.style.display = 'block';
+        lockContinueBtn.disabled = true;
+      } else {
+        eligibilityWarning.style.display = 'none';
+        lockContinueBtn.disabled = false;
+      }
+    }
+  }
+
+  // Fallback preview for unauthenticated visitors using public quote & availability APIs
+  async function loadGuestPublicSummary(trips: TripPlan[]) {
+    const items = [];
+    let baseRateCents = 0;
+    let seasonalAdjustmentCents = 0;
+    let weekendAdjustmentCents = 0;
+    let guestSurchargeCents = 0;
+    let extrasCents = 0;
+    let discountCents = 0;
+    let taxCents = 0;
+    let totalCents = 0;
+    const ineligibleReasons: string[] = [];
+
+    for (const t of trips) {
+      const staticVessel = staticVessels.find((v) => v.slug === t.vesselSlug) || {};
+      const [quote, avail] = await Promise.all([
+        fetchPricingQuote({
+          yacht: t.vesselSlug,
+          startDate: t.startDate,
+          endDate: t.endDate,
+          adults: t.adults,
+          children: t.children,
+          charterStyle: t.charterStyle
+        }),
+        fetchAvailabilityCheck({
+          yacht: t.vesselSlug,
+          startDate: t.startDate,
+          endDate: t.endDate
+        })
+      ]);
+
+      const eligible = avail.available && quote.pricingStatus === 'ESTIMATED' && quote.totalCents >= 50;
+      const reason = !avail.available
+        ? `Selected dates are unavailable for ${quote.yachtName}.`
+        : quote.pricingStatus !== 'ESTIMATED'
+          ? quote.pricingStatusReason
+          : null;
+      if (reason) ineligibleReasons.push(reason);
+
+      baseRateCents += quote.baseRateCents;
+      seasonalAdjustmentCents += quote.seasonalAdjustmentCents;
+      weekendAdjustmentCents += quote.weekendAdjustmentCents;
+      guestSurchargeCents += quote.guestSurchargeCents;
+      extrasCents += quote.extrasCents;
+      discountCents += quote.discountCents;
+      taxCents += quote.taxCents;
+      totalCents += quote.totalCents;
+
+      items.push({
+        cartItemId: t.id,
+        yacht: {
+          id: quote.yachtId,
+          slug: quote.yachtSlug,
+          name: quote.yachtName,
+          category: staticVessel.category || 'Luxury Yacht',
+          builder: staticVessel.builder || null,
+          lengthFt: staticVessel.lengthFt || null,
+          cabins: null,
+          crewCount: null,
+          baseBerths: staticVessel.baseBerths ?? 2,
+          maxBerths: staticVessel.maxBerths ?? 4,
+          maxDayGuests: null,
+          minCharterDays: 3,
+          berthNotes: staticVessel.berthNotes || null,
+          primaryImageUrl: `/catalog/${quote.yachtSlug}/1.webp`
+        },
+        destination: {
+          id: t.destination,
+          slug: t.destination,
+          name: t.destination,
+          displayName: t.destination,
+          marinaName: null
+        },
+        startDate: quote.startDate,
+        endDate: quote.endDate,
+        departureTime: t.departureTime || '09:00',
+        returnTime: t.returnTime || '17:00',
+        durationDays: quote.durationDays,
+        adults: quote.adults,
+        children: quote.children,
+        totalGuests: quote.totalGuests,
+        charterStyle: quote.charterStyle,
+        available: avail.available,
+        conflicts: avail.conflicts,
+        eligibleForInstantCheckout: eligible,
+        ineligibleReason: reason,
+        quote
+      });
+    }
+
+    applyPreviewToUI({
+      cartFingerprint: 'guest_preview',
+      currency: 'USD',
+      checkoutEligible: ineligibleReasons.length === 0 && totalCents >= 50,
+      ineligibleReasons,
+      items,
+      totals: {
+        baseRateCents,
+        seasonalAdjustmentCents,
+        weekendAdjustmentCents,
+        guestSurchargeCents,
+        extrasCents,
+        discountCents,
+        taxCents,
+        totalCents
+      }
+    });
+  }
+
+  async function refreshAuthoritativePreview() {
+    const trips = getSelectedCartTrips();
+    if (bookingId === null && trips.length === 0) {
+      if (emptyState) emptyState.style.display = 'block';
+      if (checkoutGrid) checkoutGrid.style.display = 'none';
+      if (mobileSummaryBar) mobileSummaryBar.style.display = 'none';
+      return;
+    }
+
+    if (emptyState) emptyState.style.display = 'none';
+    if (checkoutGrid) checkoutGrid.style.display = 'grid';
+    if (mobileSummaryBar) mobileSummaryBar.style.display = 'block';
+
+    if (!currentClientUser) {
+      if (bookingId !== null) {
+        if (mobileSummaryBar) mobileSummaryBar.style.display = 'none';
+        if (summaryVesselCount) summaryVesselCount.textContent = 'Saved Reservation';
+        if (desktopSummaryContent) {
+          desktopSummaryContent.innerHTML = `
+            <p class="muted-note" style="margin:0.5rem 0;">
+              Sign in with your verified Beast YATCH account to load your saved reservation itinerary and authoritative USD total.
+            </p>
+          `;
+        }
+        return;
+      }
+      try {
+        await loadGuestPublicSummary(trips);
+      } catch (err: any) {
+        showGlobalAlert(err?.message || 'Please review your Trip Cart dates and party size.');
+      }
+      return;
+    }
+
+    try {
+      const preview = await fetchCheckoutPreview(checkoutSelection(trips));
+      if (bookingId !== null && !preview.existingBooking) {
+        throw new Error('This booking could not be opened for payment.');
+      }
+      applyPreviewToUI(preview);
+    } catch (err: any) {
+      latestPreview = null;
+      if (lockContinueBtn) lockContinueBtn.disabled = true;
+      if (appliedDiscountCode && discountFeedback) {
+        discountFeedback.textContent = err?.message || 'Invalid discount code.';
+        discountFeedback.style.color = 'var(--color-error)';
+        appliedDiscountCode = '';
+        if (clearDiscountBtn) clearDiscountBtn.style.display = 'none';
+        const retryPreview = await fetchCheckoutPreview({
+          items: buildCheckoutItemsPayload(trips),
+          serviceIds: getSelectedServiceIds()
+        }).catch(() => null);
+        if (retryPreview) applyPreviewToUI(retryPreview);
+        return;
+      }
+      if (err?.status === 404 && err?.message === 'Endpoint not found.') {
+        if (prepareForm) prepareForm.style.display = 'none';
+        if (mobileSummaryBar) mobileSummaryBar.style.display = 'none';
+        showGlobalAlert('Online checkout is temporarily unavailable. Your booking is saved in My Bookings.');
+        const link = document.createElement('a');
+        link.href = '/account/';
+        link.textContent = 'My Bookings';
+        globalAlert?.append(' ', link);
+        return;
+      }
+      showGlobalAlert(err?.message || 'Unable to verify cart pricing right now. Please check your Trip Cart.');
+    }
+  }
+
+  async function loadOptionalServices() {
+    const container = document.getElementById('chk-services-list');
+    if (!container) return;
+    try {
+      availableServices = await fetchAdditionalServices();
+      if (availableServices.length === 0) {
+        container.innerHTML = '<span class="muted-note">Standard luxury charter package active.</span>';
+        return;
+      }
+      container.innerHTML = availableServices
+        .map((svc) => {
+          const unitLabel =
+            svc.pricingUnit === 'PER_DAY'
+              ? '/ day'
+              : svc.pricingUnit === 'PER_GUEST'
+                ? '/ guest'
+                : 'flat';
+          const priceStr =
+            '$' +
+            (svc.priceCents / 100).toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2
+            });
+          return `
+            <label class="service-option-card">
+              <input type="checkbox" class="chk-service-checkbox" value="${esc(svc.id)}" />
+              <span>
+                <strong style="color:var(--color-heading);">${esc(svc.name)}</strong> &mdash; <strong>${priceStr} ${unitLabel}</strong>
+                <br/><span style="color:var(--color-text-muted);font-size:0.78rem;">${esc(svc.description)}</span>
+              </span>
+            </label>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('.chk-service-checkbox').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          void refreshAuthoritativePreview();
+        });
+      });
+    } catch {
+      container.innerHTML =
+        '<span class="muted-note">Optional onboard services can be requested in special notes below.</span>';
+    }
+  }
+
+  function populateCustomerFields(user: any) {
+    const fullName = String(user.fullName || '').trim();
+    const parts = fullName.split(/\s+/).filter(Boolean);
+    const first = parts[0] || '';
+    const last = parts.length > 1 ? parts.slice(1).join(' ') : '';
+
+    if (firstNameInput && !firstNameInput.value) firstNameInput.value = first;
+    if (lastNameInput && !lastNameInput.value) lastNameInput.value = last;
+    if (emailInput) emailInput.value = user.email || '';
+    if (phoneInput && !phoneInput.value && user.phone) phoneInput.value = user.phone;
+
+    const pill = document.getElementById('verified-account-pill');
+    if (pill) {
+      const providers: string[] = Array.isArray(user.providers) ? user.providers : [];
+      if (providers.includes('GOOGLE')) {
+        pill.textContent = 'Verified via Google';
+      } else {
+        pill.textContent = 'Verified Member Account';
+      }
+    }
+  }
+
+  // Discount Apply / Clear
+  applyDiscountBtn?.addEventListener('click', async () => {
+    const raw = discountInput?.value.trim() || '';
+    if (!raw) return;
+    appliedDiscountCode = raw;
+    if (discountFeedback) {
+      discountFeedback.textContent = 'Verifying code...';
+      discountFeedback.style.color = 'var(--color-text-muted)';
+    }
+    await refreshAuthoritativePreview();
+    if (appliedDiscountCode && latestPreview && latestPreview.totals.discountCents > 0) {
+      if (discountFeedback) {
+        discountFeedback.textContent = `Code '${appliedDiscountCode.toUpperCase()}' applied (-${formatUsdCents(latestPreview.totals.discountCents)}).`;
+        discountFeedback.style.color = 'var(--color-success)';
+      }
+      if (clearDiscountBtn) clearDiscountBtn.style.display = 'inline-flex';
+    }
+  });
+
+  clearDiscountBtn?.addEventListener('click', async () => {
+    appliedDiscountCode = '';
+    if (discountInput) discountInput.value = '';
+    if (discountFeedback) discountFeedback.textContent = '';
+    if (clearDiscountBtn) clearDiscountBtn.style.display = 'none';
+    await refreshAuthoritativePreview();
+  });
+
+  depSelect?.addEventListener('change', () => void refreshAuthoritativePreview());
+  retSelect?.addEventListener('change', () => void refreshAuthoritativePreview());
+
+  // Progress indicator tracking on focus
+  firstNameInput?.addEventListener('focus', () => {
+    if (!activeCheckout) setStepperStage(2);
+  });
+  specialRequestsInput?.addEventListener('focus', () => {
+    if (!activeCheckout) setStepperStage(3);
+  });
+  termsCheckbox?.addEventListener('change', () => {
+    if (!activeCheckout && termsCheckbox.checked) setStepperStage(3);
+  });
+
+  // Step 1-3 Submit -> Lock Hold & Mount Stripe Payment Element
+  prepareForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (prepareFormError) prepareFormError.style.display = 'none';
+    showGlobalAlert(null);
+
+    const trips = getSelectedCartTrips();
+    if (bookingId === null && trips.length === 0) {
+      await refreshAuthoritativePreview();
+      return;
+    }
+
+    const firstName = firstNameInput?.value.trim() || '';
+    const lastName = lastNameInput?.value.trim() || '';
+    const email = emailInput?.value.trim() || '';
+    const phone = phoneInput?.value.trim() || '';
+    const country = billingCountryInput?.value.trim() || 'US';
+    const postalCode = billingPostalInput?.value.trim() || '';
+    const line1 = billingLine1Input?.value.trim() || '';
+    const city = billingCityInput?.value.trim() || '';
+    const state = billingStateInput?.value.trim() || '';
+    const occasion = occasionSelect?.value || 'Private Luxury Cruise';
+    const specialRequests = specialRequestsInput?.value.trim() || '';
+    const termsAccepted = Boolean(termsCheckbox?.checked);
+
+    if (!firstName || !lastName) {
+      if (prepareFormError) {
+        prepareFormError.textContent = 'Please enter both your first name and last name.';
+        prepareFormError.style.display = 'block';
+      }
+      firstNameInput?.focus();
+      return;
+    }
+
+    if (!phone || phone.length < 7 || !/^[+0-9() .\-]+$/.test(phone)) {
+      if (prepareFormError) {
+        prepareFormError.textContent = 'Please enter a valid mobile or contact phone number.';
+        prepareFormError.style.display = 'block';
+      }
+      phoneInput?.focus();
+      return;
+    }
+
+    if (!postalCode || postalCode.length < 3) {
+      if (prepareFormError) {
+        prepareFormError.textContent = 'Please enter your cardholder billing ZIP or postal code.';
+        prepareFormError.style.display = 'block';
+      }
+      billingPostalInput?.focus();
+      return;
+    }
+
+    if (!termsAccepted) {
+      if (prepareFormError) {
+        prepareFormError.textContent =
+          'Please review and accept the Beast YATCH Charter Terms & Cancellation Policy to proceed.';
+        prepareFormError.style.display = 'block';
+      }
+      termsCheckbox?.focus();
+      return;
+    }
+
+    if (lockContinueBtn) {
+      lockContinueBtn.disabled = true;
+      lockContinueBtn.textContent = 'Verifying Availability & Initializing Secure Checkout...';
+    }
+
+    try {
+      if (!latestPreview?.checkoutEligible) {
+        throw new Error('Please review an available charter and its current price before continuing.');
+      }
+      const session = await createCheckoutSession({
+        reviewedTotalCents: latestPreview.totals.totalCents,
+        firstName,
+        lastName,
+        email,
+        phone,
+        billingDetails: {
+          firstName,
+          lastName,
+          country,
+          postalCode,
+          ...(line1 ? { line1 } : {}),
+          ...(city ? { city } : {}),
+          ...(state ? { state } : {})
+        },
+        ...checkoutSelection(trips),
+        occasion: bookingId === null ? occasion : latestPreview.existingBooking?.occasion ?? undefined,
+        specialRequests: bookingId === null ? specialRequests || undefined : latestPreview.existingBooking?.specialRequests ?? undefined,
+        termsAccepted: true
+      });
+
+      if (session.alreadyCompleted) {
+        window.location.href = `/booking/confirmation/?checkout=${encodeURIComponent(session.checkoutReference)}`;
+        return;
+      }
+
+      if (!session.clientSecret || !session.publishableKey) {
+        throw new Error('Payment session could not be initialized. Please contact concierge support.');
+      }
+
+      activeCheckout = session;
+      lastLocalCartKey = computeLocalCartSignature(trips);
+      applyPreviewToUI(session.preview);
+
+      stripeInstance = await loadStripe(session.publishableKey);
+      if (!stripeInstance) {
+        throw new Error(
+          'Unable to load Stripe secure payment fields. Please check your internet connection and try again.'
+        );
+      }
+
+      unmountStripePaymentElement();
+      stripeElements = stripeInstance.elements({
+        clientSecret: session.clientSecret,
+        appearance: getStripeAppearance()
+      });
+
+      paymentElement = stripeElements.create('payment', {
+        layout: 'tabs'
+      });
+      paymentElement.mount('#stripe-payment-element');
+
+      if (lockedRefLabel) {
+        lockedRefLabel.textContent = `Hold Locked • Ref: ${session.bookings.map((b) => b.referenceCode).join(', ')}`;
+      }
+      if (lockedGuestSummary) {
+        lockedGuestSummary.textContent = `${firstName} ${lastName} • ${email} • ${phone}`;
+      }
+      if (stripePayBtnLabel) {
+        stripePayBtnLabel.textContent = `Pay ${formatUsdCents(session.amountCents)} & Confirm Charter`;
+      }
+      if (stripePaymentError) stripePaymentError.style.display = 'none';
+
+      prepareForm.style.display = 'none';
+      if (paymentSection) {
+        paymentSection.style.display = 'block';
+        paymentSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      setStepperStage(4);
+      startHoldCountdown(session.holdExpiresAt);
+    } catch (err: any) {
+      if (err?.status === 401) {
+        window.location.href = `/login/?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+        return;
+      }
+      if (prepareFormError) {
+        prepareFormError.textContent =
+          err?.message || 'Unable to lock availability for checkout. Please verify your itinerary.';
+        prepareFormError.style.display = 'block';
+      }
+      await refreshAuthoritativePreview();
+    } finally {
+      if (lockContinueBtn) {
+        lockContinueBtn.disabled = !latestPreview?.checkoutEligible;
+        lockContinueBtn.textContent = 'Continue to Stripe payment →';
+      }
+    }
+  });
+
+  // Unlock to edit guest details or extras prior to paying
+  unlockEditBtn?.addEventListener('click', () => {
+    unmountStripePaymentElement();
+    if (paymentSection) paymentSection.style.display = 'none';
+    if (prepareForm) prepareForm.style.display = 'flex';
+    setStepperStage(2);
+  });
+
+  // Cancel active hold & return to Trip Cart
+  cancelCheckoutBtn?.addEventListener('click', async () => {
+    if (activeCheckout) {
+      try {
+        await cancelCheckoutSession(activeCheckout.checkoutId);
+      } catch {
+        showGlobalAlert('Cancellation could not be confirmed. Please check your booking status before retrying.');
+        return;
+      }
+      activeCheckout = null;
+    }
+    unmountStripePaymentElement();
+    window.location.href = bookingId !== null ? '/account/' : '/cart/';
+  });
+
+  // Step 4 Submit -> Confirm Card Payment via Stripe Payment Element
+  stripePaymentForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (isPaymentSubmitting || !stripeInstance || !stripeElements || !activeCheckout) return;
+
+    // Verify cart was not altered in another browser tab before charging
+    const currentTrips = getSelectedCartTrips();
+    if (
+      bookingId === null &&
+      (currentTrips.length === 0 || computeLocalCartSignature(currentTrips) !== lastLocalCartKey)
+    ) {
+      await invalidateOutdatedCheckout(
+        'Your Trip Cart was modified in another tab. Checkout totals have been refreshed—please review your updated total before paying.'
+      );
+      return;
+    }
+
+    isPaymentSubmitting = true;
+    if (stripePaymentError) stripePaymentError.style.display = 'none';
+    if (stripePayBtn) stripePayBtn.disabled = true;
+    if (stripePayBtnLabel) stripePayBtnLabel.textContent = 'Processing Secure Payment...';
+
+    const fullName = `${firstNameInput?.value.trim() || ''} ${lastNameInput?.value.trim() || ''}`.trim();
+    const returnUrl = `${window.location.origin}/booking/confirmation/?checkout=${encodeURIComponent(activeCheckout.checkoutReference)}`;
+
+    try {
+      const { error, paymentIntent } = await stripeInstance.confirmPayment({
+        elements: stripeElements,
+        confirmParams: {
+          return_url: returnUrl,
+          payment_method_data: {
+            billing_details: {
+              name: fullName,
+              email: emailInput?.value.trim() || undefined,
+              phone: phoneInput?.value.trim() || undefined,
+              address: {
+                country: billingCountryInput?.value.trim() || 'US',
+                postal_code: billingPostalInput?.value.trim() || undefined,
+                line1: billingLine1Input?.value.trim() || undefined,
+                city: billingCityInput?.value.trim() || undefined,
+                state: billingStateInput?.value.trim() || undefined
+              }
+            }
+          }
+        },
+        redirect: 'if_required'
+      });
+
+      if (error) {
+        const friendlyMsg =
+          error.type === 'card_error' || error.type === 'validation_error'
+            ? error.message || 'Your card was declined. Please check your card details or try another card.'
+            : 'A temporary connection issue interrupted payment confirmation. Your reservation hold remains active—please try again.';
+
+        if (stripePaymentError) {
+          stripePaymentError.textContent = friendlyMsg;
+          stripePaymentError.style.display = 'block';
+        }
+        return;
+      }
+
+      if (paymentIntent) {
+        if (stripePayBtnLabel) stripePayBtnLabel.textContent = 'Verifying Charter Confirmation...';
+        const verified = await verifyCheckoutPayment(
+          activeCheckout.checkoutId,
+          activeCheckout.cartFingerprint
+        );
+        setStepperStage(5);
+        window.location.href = verified.confirmationUrl;
+        return;
+      }
+    } catch (err: any) {
+      if (stripePaymentError) {
+        stripePaymentError.textContent =
+          err?.message ||
+          'Payment verification encountered a temporary delay. Checking your confirmation status...';
+        stripePaymentError.style.display = 'block';
+      }
+    } finally {
+      isPaymentSubmitting = false;
+      if (stripePayBtn) stripePayBtn.disabled = false;
+      if (stripePayBtnLabel && activeCheckout) {
+        stripePayBtnLabel.textContent = `Pay ${formatUsdCents(activeCheckout.amountCents)} & Confirm Charter`;
+      }
+    }
+  });
+
+  async function invalidateOutdatedCheckout(reasonMessage: string) {
+    if (activeCheckout) {
+      const staleId = activeCheckout.checkoutId;
+      activeCheckout = null;
+      unmountStripePaymentElement();
+      await cancelCheckoutSession(staleId).catch(() => {});
+    }
+    if (paymentSection) paymentSection.style.display = 'none';
+    if (prepareForm && currentClientUser) prepareForm.style.display = 'flex';
+    setStepperStage(1);
+    showGlobalAlert(reasonMessage);
+    await refreshAuthoritativePreview();
+  }
+
+  // Invalidate outdated totals automatically whenever cart changes in another tab or drawer
+  window.addEventListener('storage', (e) => {
+    if (bookingId === null && e.key === 'beast_yatch_cart_v1') {
+      void invalidateOutdatedCheckout(
+        'Your Trip Cart changed. Totals and availability have been recalculated from the server.'
+      );
+    }
+  });
+
+  window.addEventListener('cart-updated', () => {
+    if (bookingId !== null) return;
+    const sig = computeLocalCartSignature(getSelectedCartTrips());
+    if (lastLocalCartKey && sig !== lastLocalCartKey) {
+      void invalidateOutdatedCheckout(
+        'Your Trip Cart was updated. Please review the recalculated charter total.'
+      );
+    }
+  });
+
+  // Keep Stripe PaymentElement theme synchronized with Light / Dark mode toggle
+  const themeObserver = new MutationObserver(() => {
+    if (stripeElements) {
+      try {
+        stripeElements.update({ appearance: getStripeAppearance() });
+      } catch {}
+    }
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme']
+  });
+
+  async function initBookingCheckout() {
+    const trips = getSelectedCartTrips();
+    if (bookingId === null && trips.length === 0) {
+      if (emptyState) emptyState.style.display = 'block';
+      if (checkoutGrid) checkoutGrid.style.display = 'none';
+      if (mobileSummaryBar) mobileSummaryBar.style.display = 'none';
+      return;
+    }
+
+    lastLocalCartKey = computeLocalCartSignature(trips);
+    if (depSelect && trips[0]?.departureTime) depSelect.value = trips[0].departureTime;
+    if (retSelect && trips[0]?.returnTime) retSelect.value = trips[0].returnTime;
+
+    if (bookingId !== null) {
+      document.querySelectorAll<HTMLElement>('[data-cart-control]').forEach((el) => { el.style.display = 'none'; });
+      document.querySelectorAll<HTMLAnchorElement>('.back-cart-link, [data-checkout-back]').forEach((link) => {
+        link.href = '/account/';
+        link.textContent = '← My Bookings';
+      });
+      if (cancelCheckoutBtn) cancelCheckoutBtn.textContent = 'Cancel Hold & Return to My Bookings';
+      if (lockContinueBtn) lockContinueBtn.disabled = true;
+    }
+
+    const currentUrl = window.location.pathname + window.location.search;
+    const encodedRedirect = encodeURIComponent(currentUrl);
+    const gateSignin = document.getElementById('gate-signin-link') as HTMLAnchorElement | null;
+    const gateGoogle = document.getElementById('gate-google-link') as HTMLAnchorElement | null;
+    const gateSignup = document.getElementById('gate-signup-link') as HTMLAnchorElement | null;
+    if (gateSignin) gateSignin.href = `/login/?redirect=${encodedRedirect}`;
+    if (gateGoogle) gateGoogle.href = `/api/v1/auth/google/start?redirect=${encodedRedirect}`;
+    if (gateSignup) gateSignup.href = `/signup/?redirect=${encodedRedirect}`;
+
+    try {
+      const me = await apiFetch<{ accountType: string; user: any; csrfToken: string }>('/api/v1/auth/me');
+      setStoredCsrfToken(me.csrfToken);
+
+      if (me.accountType === 'ADMIN' || me.accountType === 'STAFF') {
+        if (authGateCard) authGateCard.style.display = 'block';
+        if (authGateDesc) {
+          authGateDesc.textContent =
+            'You are currently signed in with an Administrator / Staff operations account. Customer charter checkouts require a guest member session.';
+        }
+        if (authGateButtons) {
+          authGateButtons.innerHTML = `<a href="/admin/" class="btn btn-gold">Open Operations Console &rarr;</a>`;
+        }
+        if (checkoutGrid) checkoutGrid.style.display = 'grid';
+        if (bookingId === null) await loadGuestPublicSummary(trips);
+        return;
+      }
+
+      currentClientUser = me.user;
+      populateCustomerFields(me.user);
+      if (authGateCard) authGateCard.style.display = 'none';
+      if (prepareForm) prepareForm.style.display = 'flex';
+      setStepperStage(1);
+
+      if (bookingId === null) await loadOptionalServices();
+      await refreshAuthoritativePreview();
+    } catch {
+      currentClientUser = null;
+      if (authGateCard) authGateCard.style.display = 'block';
+      if (prepareForm) prepareForm.style.display = 'none';
+      await refreshAuthoritativePreview();
+    }
+  }
+
+  void initBookingCheckout();
+</script>

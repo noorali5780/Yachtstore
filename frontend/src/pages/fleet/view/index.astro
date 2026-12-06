@@ -1,0 +1,184 @@
+---
+// src/pages/fleet/view/index.astro — Dynamic Database Vessel Detail Page
+import Layout from '../../../layouts/Layout.astro';
+---
+
+<Layout title="Yacht Charter Details • Beast YATCH">
+  <div class="container section" id="dynamic-vessel-root">
+    <h1 id="dyn-static-heading" style="margin: 0 0 1rem 0;">Yacht Charter Details</h1>
+    <p id="dyn-loading" style="padding: 1.5rem 0; color: var(--color-text-muted);">Loading yacht specifications from Beast YATCH catalog...</p>
+    <div id="dyn-error" style="display: none; padding: 1.5rem 0;">
+      <h2>Yacht Not Found</h2>
+      <p style="margin: 0.75rem 0 1.5rem 0; color: var(--color-text-muted);">This vessel may have been archived or moved.</p>
+      <a href="/fleet/" class="btn btn-gold">Return to Charter Fleet</a>
+    </div>
+    <div id="dyn-content" style="display: none;"></div>
+  </div>
+</Layout>
+
+<script>
+  import { escapeHtml } from '../../../scripts/display';
+  import { getSouthFloridaToday, calculateCalendarDays, saveTrip } from '../../../scripts/cart';
+
+  const params = new URLSearchParams(window.location.search);
+  const slug = params.get('slug') || '';
+  const staticHeading = document.getElementById('dyn-static-heading');
+  const loadingEl = document.getElementById('dyn-loading');
+  const errorEl = document.getElementById('dyn-error');
+  const contentEl = document.getElementById('dyn-content');
+
+  async function initDynamicYacht() {
+    if (!slug) {
+      if (loadingEl) loadingEl.style.display = 'none';
+      if (errorEl) errorEl.style.display = 'block';
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/v1/yachts/${encodeURIComponent(slug)}`);
+      if (!res.ok) throw new Error('Not found');
+      const vessel = (await res.json())?.data;
+      if (!vessel || !contentEl) throw new Error('Empty');
+
+      document.title = `${vessel.name} • Luxury Yacht Charter | Beast YATCH`;
+      if (staticHeading) staticHeading.textContent = vessel.name;
+      const mainImg = vessel.images?.[0]?.url || '/favicon.svg';
+      const today = getSouthFloridaToday();
+      const [y, m, d] = today.split('-').map(Number);
+      const startDefault = new Date(Date.UTC(y, m - 1, d + 7)).toISOString().slice(0, 10);
+      const endDefault = new Date(Date.UTC(y, m - 1, d + 10)).toISOString().slice(0, 10);
+
+      contentEl.innerHTML = `
+        <div style="margin-bottom: 1.5rem;">
+          <a href="/fleet/" class="btn btn-outline btn-sm">&larr; Back to Fleet</a>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2.5rem;">
+          <div>
+            <span class="badge badge-navy">${escapeHtml(vessel.category)}</span>
+            <p style="color: var(--color-text-muted); margin: 0.5rem 0 1.25rem 0;">
+              ${vessel.baseBerths} base berths (up to ${vessel.maxBerths} max) • ${vessel.minCharterDays}-day minimum charter
+            </p>
+            <img src="${escapeHtml(mainImg)}" alt="${escapeHtml(vessel.name)}" style="width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--color-border-subtle); margin-bottom: 1.5rem;" />
+            <div style="white-space: pre-line; line-height: 1.65; color: var(--color-ink);">${escapeHtml(vessel.description)}</div>
+          </div>
+          <aside style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.75rem; align-self: start;">
+            <h2 style="font-size: 1.35rem; margin-bottom: 1rem;">Plan This Yacht</h2>
+            <form id="dyn-plan-form" style="display: flex; flex-direction: column; gap: 0.85rem;">
+              <label style="font-size: 0.8rem; font-weight: 700;">Planning Area
+                <select id="dyn-dest" class="form-control" style="width: 100%; padding: 0.6rem; margin-top: 0.25rem;">
+                  <option value="Miami, FL">Miami • Biscayne Bay</option>
+                  <option value="Fort Lauderdale, FL">Fort Lauderdale • Las Olas</option>
+                  <option value="West Palm Beach, FL">West Palm Beach • Clematis St</option>
+                </select>
+              </label>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <label style="font-size: 0.8rem; font-weight: 700;">Start Date
+                  <input type="date" id="dyn-start" class="form-control" min="${today}" value="${startDefault}" required style="margin-top: 0.25rem;" />
+                </label>
+                <label style="font-size: 0.8rem; font-weight: 700;">End Date
+                  <input type="date" id="dyn-end" class="form-control" min="${startDefault}" value="${endDefault}" required style="margin-top: 0.25rem;" />
+                </label>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <label style="font-size: 0.8rem; font-weight: 700;">Adults
+                  <input type="number" id="dyn-adults" class="form-control" min="1" max="20" value="4" required style="margin-top: 0.25rem;" />
+                </label>
+                <label style="font-size: 0.8rem; font-weight: 700;">Children
+                  <input type="number" id="dyn-children" class="form-control" min="0" max="10" value="0" style="margin-top: 0.25rem;" />
+                </label>
+              </div>
+              <label style="font-size: 0.8rem; font-weight: 700;">Charter Style
+                <select id="dyn-style" class="form-control" style="margin-top: 0.25rem;">
+                  <option value="day">Day Hire (8 hrs/day)</option>
+                  ${vessel.overnightHireEst ? '<option value="overnight">Overnight Continuous Hire</option>' : ''}
+                </select>
+              </label>
+              <div id="dyn-quote-box" style="padding: 0.85rem; background: var(--color-base); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); font-size: 0.9rem;">
+                Calculating quote...
+              </div>
+              <button type="submit" class="btn btn-gold" style="width: 100%;">Add to Trip Cart</button>
+            </form>
+          </aside>
+        </div>
+      `;
+
+      if (loadingEl) loadingEl.style.display = 'none';
+      contentEl.style.display = 'block';
+
+      const qBox = document.getElementById('dyn-quote-box');
+      const sIn = document.getElementById('dyn-start') as HTMLInputElement;
+      const eIn = document.getElementById('dyn-end') as HTMLInputElement;
+      const aIn = document.getElementById('dyn-adults') as HTMLInputElement;
+      const cIn = document.getElementById('dyn-children') as HTMLInputElement;
+      const stIn = document.getElementById('dyn-style') as HTMLSelectElement;
+      const dIn = document.getElementById('dyn-dest') as HTMLSelectElement;
+      let latestTotalDollars: number | null = null;
+
+      async function updateQuote() {
+        try {
+          const r = await fetch('/api/v1/pricing/quote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              yacht: vessel.slug,
+              startDate: sIn.value,
+              endDate: eIn.value,
+              adults: Number(aIn.value) || 1,
+              children: Number(cIn.value) || 0,
+              charterStyle: stIn.value.toUpperCase()
+            })
+          });
+          const j = await r.json();
+          if (!r.ok) {
+            if (qBox) qBox.textContent = j?.error?.message || 'Invalid selection';
+            return;
+          }
+          const q = j.data;
+          latestTotalDollars = q.totalCents > 0 ? q.totalCents / 100 : null;
+          if (qBox) {
+            qBox.innerHTML = `<strong>Authoritative Estimate:</strong> ${latestTotalDollars ? '$' + latestTotalDollars.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD' : 'Request a Quote'}<br/><span style="font-size:0.8rem;color:var(--color-text-muted);">${escapeHtml(q.rateBasisLabel)}</span>`;
+          }
+        } catch {}
+      }
+
+      [sIn, eIn, aIn, cIn, stIn].forEach((el) => el?.addEventListener('change', updateQuote));
+      updateQuote();
+
+      document.getElementById('dyn-plan-form')?.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const days = calculateCalendarDays(sIn.value, eIn.value);
+        if (days < Math.max(3, vessel.minCharterDays || 3)) return;
+        const adults = Number(aIn.value) || 1;
+        const children = Number(cIn.value) || 0;
+        try {
+          saveTrip({
+            vesselSlug: vessel.slug,
+            vesselName: vessel.name,
+            category: vessel.category,
+            destination: dIn.value,
+            startDate: sIn.value,
+            endDate: eIn.value,
+            durationDays: days,
+            adults,
+            children,
+            totalGuests: adults + children,
+            charterStyle: stIn.value === 'overnight' ? 'overnight' : 'day',
+            estimatedTotal: latestTotalDollars,
+            status: latestTotalDollars ? 'estimated' : 'quote'
+          });
+        } catch {
+          if (qBox) {
+            qBox.textContent = 'Your trip could not be saved. Allow browser storage and try again.';
+          }
+          return;
+        }
+        window.location.href = '/cart/';
+      });
+    } catch {
+      if (loadingEl) loadingEl.style.display = 'none';
+      if (errorEl) errorEl.style.display = 'block';
+    }
+  }
+
+  initDynamicYacht();
+</script>

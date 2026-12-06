@@ -1,0 +1,697 @@
+---
+// FleetCard.astro
+export interface Props {
+  vessel: {
+    slug: string;
+    name: string;
+    category: string;
+    baseBerths: number;
+    maxBerths: number;
+    dayHireEst: number | null;
+    overnightHireEst: number | null;
+    published3DayBase: number | null;
+    description?: string;
+    images: string[];
+  };
+}
+
+const { vessel } = Astro.props;
+const images = vessel.images && vessel.images.length === 3 
+  ? vessel.images 
+  : [`/catalog/${vessel.slug}/1.webp`, `/catalog/${vessel.slug}/2.webp`, `/catalog/${vessel.slug}/3.webp`];
+---
+
+<article 
+  class="fleet-card" 
+  data-category={vessel.category} 
+  data-name={vessel.name.toLowerCase()} 
+  data-slug={vessel.slug}
+  data-base-berths={vessel.baseBerths}
+  data-max-berths={vessel.maxBerths}
+  data-day-hire={vessel.dayHireEst || 0}
+  data-overnight-hire={vessel.overnightHireEst || 0}
+  data-published-3day={vessel.published3DayBase || 0}
+>
+  <!-- Match Badge (Populated when filter/planning criteria are active) -->
+  <div class="card-match-badge" style="display: none;"></div>
+
+  <!-- 3-Image Scrollable Carousel -->
+  <div class="card-carousel-wrapper" data-vessel={vessel.slug}>
+    <div class="card-carousel-track" tabindex="0" aria-label={`${vessel.name} 3-photo carousel`}>
+      {images.map((img, idx) => (
+        <div class="carousel-slide">
+          <img 
+            src={img} 
+            alt={`${vessel.name} - View ${idx + 1}`} 
+            width="800" 
+            height="600" 
+            loading="lazy" 
+            class="card-img"
+            onerror={`this.onerror=null; this.src='/catalog/${vessel.slug}/${idx + 1}.svg';`}
+          />
+        </div>
+      ))}
+    </div>
+
+    <!-- Carousel Controls -->
+    <button type="button" class="carousel-btn prev-btn" aria-label="Previous photo">&larr;</button>
+    <button type="button" class="carousel-btn next-btn" aria-label="Next photo">&rarr;</button>
+
+    <!-- Indicators -->
+    <div class="carousel-dots" aria-hidden="true">
+      <span class="dot active"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </div>
+  </div>
+
+  <div class="card-content">
+    <div class="card-meta">
+      <span class="card-category">{vessel.category}</span>
+      <span class="card-berths">{vessel.baseBerths}{vessel.maxBerths > vessel.baseBerths ? `–${vessel.maxBerths}` : ''} berths</span>
+    </div>
+
+    <h3 class="card-title">
+      <a href={`/fleet/${vessel.slug}/`} class="card-title-link">{vessel.name}</a>
+    </h3>
+
+    {vessel.description && (
+      <p class="card-desc">{vessel.description}</p>
+    )}
+
+    <!-- Dynamic Calculated Trip Estimate (Shown when Trip Planner criteria are set) -->
+    <div class="card-trip-estimate" style="display: none;">
+      <div class="trip-estimate-row">
+        <span class="trip-estimate-label">Estimated Trip:</span>
+        <span class="trip-estimate-val">$0</span>
+      </div>
+      <div class="trip-estimate-meta"></div>
+    </div>
+
+    <!-- Baseline Catalog Pricing -->
+    <div class="card-pricing standard-pricing">
+      <div class="price-row">
+        <span class="price-label">Day hire est:</span>
+        <span class="price-val">
+          {vessel.dayHireEst ? `$${vessel.dayHireEst.toLocaleString()} / day` : 'Request a quote'}
+        </span>
+      </div>
+      <div class="price-row">
+        <span class="price-label">Overnight est:</span>
+        <span class="price-val">
+          {vessel.overnightHireEst ? `$${vessel.overnightHireEst.toLocaleString()} / night` : 'Day hire only'}
+        </span>
+      </div>
+    </div>
+
+    <div class="card-footer">
+      <a href={`/fleet/${vessel.slug}/`} class="btn btn-outline btn-sm card-btn card-detail-link">
+        View Details
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </a>
+      <button
+        type="button"
+        class="btn btn-gold btn-sm card-btn card-add-btn"
+        data-vessel-slug={vessel.slug}
+        data-vessel-name={vessel.name}
+        data-vessel-category={vessel.category}
+        data-vessel-day-hire={vessel.dayHireEst || 0}
+        data-vessel-overnight-hire={vessel.overnightHireEst || 0}
+        data-vessel-base-berths={vessel.baseBerths}
+        data-vessel-max-berths={vessel.maxBerths}
+        data-vessel-published3day={vessel.published3DayBase || 0}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+        <span class="add-btn-text">Add to Cart</span>
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline btn-sm card-btn card-remove-btn"
+        data-vessel-slug={vessel.slug}
+        data-vessel-name={vessel.name}
+        style="display: none; color: var(--color-error); border-color: rgba(155, 44, 44, 0.35); flex: 0 0 auto; padding: 0 0.65rem;"
+        title="Remove from Cart"
+        aria-label={`Remove ${vessel.name} from trip cart`}
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+        <span>Remove</span>
+      </button>
+    </div>
+  </div>
+</article>
+
+<style>
+  .fleet-card {
+    position: relative;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.25s ease,
+                opacity 0.2s ease,
+                background-color 0.25s ease;
+  }
+
+  .fleet-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-gold);
+  }
+
+  .fleet-card:hover .card-img {
+    transform: scale(1.03);
+  }
+
+  .fleet-card.is-best-choice {
+    border-color: var(--color-gold);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .fleet-card.is-dimmed {
+    opacity: 0.55;
+    background-color: var(--color-surface-subtle);
+  }
+
+  .fleet-card.is-dimmed:hover {
+    opacity: 0.9;
+  }
+
+  /* Match Badges */
+  .card-match-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 6;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+  }
+
+  .card-match-badge.best-choice {
+    background: var(--color-navy-surface);
+    color: var(--color-gold);
+    border: 1px solid var(--color-border);
+  }
+
+  .card-match-badge.layout-quote {
+    background: rgba(16, 36, 59, 0.9);
+    color: #E2E8F0;
+    border: 1px solid rgba(226, 232, 240, 0.4);
+  }
+
+  .card-match-badge.exceeds {
+    background: rgba(155, 44, 44, 0.9);
+    color: var(--color-text-light);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+  }
+
+  /* Carousel */
+  .card-carousel-wrapper {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background-color: var(--color-navy);
+    overflow: hidden;
+  }
+
+  .card-carousel-track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    scroll-behavior: smooth;
+  }
+  .card-carousel-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .carousel-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    scroll-snap-align: start;
+    position: relative;
+  }
+
+  .card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--transition-normal);
+  }
+
+  .carousel-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(16, 36, 59, 0.7);
+    color: var(--color-text-light);
+    border: 1px solid var(--color-border);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 5;
+    opacity: 0;
+    transition: opacity var(--transition-fast), background var(--transition-fast);
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .fleet-card:hover .carousel-btn {
+    opacity: 1;
+  }
+
+  .carousel-btn:hover {
+    background: var(--color-gold);
+    color: #0C0E13;
+  }
+
+  .prev-btn {
+    left: 8px;
+  }
+
+  .next-btn {
+    right: 8px;
+  }
+
+  .carousel-dots {
+    position: absolute;
+    bottom: 8px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.5);
+    transition: background var(--transition-fast), transform var(--transition-fast);
+  }
+
+  .dot.active {
+    background: var(--color-gold);
+    transform: scale(1.3);
+  }
+
+  .card-content {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-category {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--color-gold);
+  }
+
+  .card-berths {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+
+  .card-title {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+  }
+
+  .card-title a {
+    color: var(--color-heading);
+  }
+  .card-title a:hover {
+    color: var(--color-gold);
+  }
+
+  .card-desc {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    line-height: 1.45;
+    margin-bottom: 1rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Trip Estimate Styling */
+  .card-trip-estimate {
+    background-color: var(--color-gold-light);
+    border: 1px solid rgba(187, 154, 96, 0.35);
+    border-radius: var(--radius-sm);
+    padding: 0.65rem 0.85rem;
+    margin-top: auto;
+    margin-bottom: 0.85rem;
+  }
+
+  .trip-estimate-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.25rem;
+  }
+
+  .trip-estimate-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-heading);
+  }
+
+  .trip-estimate-val {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-heading);
+  }
+
+  .trip-estimate-meta {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    line-height: 1.35;
+  }
+
+  .card-pricing {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-trip-estimate + .standard-pricing {
+    margin-top: 0;
+    padding-top: 0.5rem;
+    border-top: none;
+    font-size: 0.8rem;
+    opacity: 0.8;
+  }
+
+  .price-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+  }
+
+  .price-label {
+    color: var(--color-text-muted);
+  }
+
+  .price-val {
+    font-weight: 600;
+    color: var(--color-heading);
+  }
+
+  .card-footer {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .card-btn {
+    flex: 1;
+    text-align: center;
+  }
+
+  .card-add-btn.in-cart {
+    background-color: var(--color-navy-surface);
+    border-color: var(--color-border);
+    color: var(--color-gold);
+    cursor: pointer;
+  }
+  .card-add-btn.in-cart:hover {
+    background-color: var(--color-gold);
+    border-color: var(--color-gold);
+    color: #0C0E13;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.card-carousel-wrapper').forEach(wrapper => {
+    const track = wrapper.querySelector<HTMLElement>('.card-carousel-track');
+    const prevBtn = wrapper.querySelector<HTMLButtonElement>('.prev-btn');
+    const nextBtn = wrapper.querySelector<HTMLButtonElement>('.next-btn');
+    const dots = wrapper.querySelectorAll<HTMLElement>('.dot');
+    if (!track || !prevBtn || !nextBtn) return;
+
+    prevBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      track.scrollBy({ left: -track.clientWidth, behavior: 'smooth' });
+    });
+
+    nextBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      track.scrollBy({ left: track.clientWidth, behavior: 'smooth' });
+    });
+
+    track.addEventListener('scroll', () => {
+      const idx = Math.round(track.scrollLeft / track.clientWidth);
+      dots.forEach((dot, i) => {
+        if (i === idx) dot.classList.add('active');
+        else dot.classList.remove('active');
+      });
+    });
+  });
+</script>
+
+<script>
+  // Add to Cart functionality for fleet cards
+  const STORAGE_KEY = 'beast_yatch_cart_v1';
+
+  function getCart() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
+  }
+
+  function markInCart() {
+    const cart = getCart();
+    const slugsInCart = new Set(cart.map((t) => t.vesselSlug));
+    document.querySelectorAll('.fleet-card').forEach(card => {
+      const addBtn = card.querySelector('.card-add-btn');
+      const removeBtn = card.querySelector('.card-remove-btn');
+      if (!addBtn) return;
+      const slug = addBtn.getAttribute('data-vessel-slug');
+      if (slug && slugsInCart.has(slug)) {
+        addBtn.classList.add('in-cart');
+        const textEl = addBtn.querySelector('.add-btn-text');
+        if (textEl) textEl.textContent = '✓ In Cart (View →)';
+        if (removeBtn) removeBtn.style.display = 'inline-flex';
+      } else {
+        addBtn.classList.remove('in-cart');
+        const textEl = addBtn.querySelector('.add-btn-text');
+        if (textEl) textEl.textContent = 'Add to Cart';
+        if (removeBtn) removeBtn.style.display = 'none';
+      }
+    });
+  }
+
+  document.querySelectorAll('.card-remove-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const slug = btn.getAttribute('data-vessel-slug');
+      const name = btn.getAttribute('data-vessel-name') || 'Vessel';
+      let cart = getCart();
+      cart = cart.filter((t) => t.vesselSlug !== slug);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+      window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: cart.length } }));
+      markInCart();
+      window.dispatchEvent(new CustomEvent('show-toast', {
+        detail: {
+          message: `Removed ${name} from trip cart`,
+          linkUrl: '/fleet/',
+          linkText: 'Explore Fleet →'
+        }
+      }));
+    });
+  });
+
+  document.querySelectorAll('.card-add-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const slug = btn.getAttribute('data-vessel-slug') || '';
+      const name = btn.getAttribute('data-vessel-name') || '';
+      const category = btn.getAttribute('data-vessel-category') || '';
+      const dayHire = parseFloat(btn.getAttribute('data-vessel-day-hire') || '0');
+      const overnightHire = parseFloat(btn.getAttribute('data-vessel-overnight-hire') || '0');
+      const published3Day = parseFloat(btn.getAttribute('data-vessel-published3day') || '0');
+      const baseBerths = parseInt(btn.getAttribute('data-vessel-base-berths') || '0', 10);
+      const maxBerths = parseInt(btn.getAttribute('data-vessel-max-berths') || '0', 10);
+
+      // If already in cart, direct user to cart
+      const cart = getCart();
+      if (cart.some((t) => t.vesselSlug === slug)) {
+        window.location.href = '/cart/';
+        return;
+      }
+
+      // Check if active planning filter parameters exist in URL
+      const params = new URLSearchParams(window.location.search);
+      let dest = params.get('dest') || 'Miami, FL';
+      let startStr = params.get('start') || '';
+      let endStr = params.get('end') || '';
+      let adults = parseInt(params.get('adults') || '4', 10) || 4;
+      let children = parseInt(params.get('children') || '0', 10) || 0;
+      let style = params.get('style') === 'overnight' ? 'overnight' : 'day';
+      let days = 3;
+
+      if (startStr && endStr) {
+        const [sY, sM, sD] = startStr.split('-').map(Number);
+        const [eY, eM, eD] = endStr.split('-').map(Number);
+        days = Math.max(3, Math.round((Date.UTC(eY, eM - 1, eD) - Date.UTC(sY, sM - 1, sD)) / (1000 * 60 * 60 * 24)));
+      } else {
+        const today = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/New_York',
+          year: 'numeric', month: '2-digit', day: '2-digit'
+        }).format(new Date());
+        const [tY, tM, tD] = today.split('-').map(Number);
+        const startDate = new Date(Date.UTC(tY, tM - 1, tD + 7));
+        const endDate = new Date(Date.UTC(tY, tM - 1, tD + 10));
+        startStr = startDate.toISOString().split('T')[0];
+        endStr = endDate.toISOString().split('T')[0];
+        days = 3;
+      }
+
+      // Calculate price accurately
+      let estimatedTotal = null;
+      let status = 'estimated';
+      let statusReason = '';
+
+      const totalGuests = adults + children;
+      if (style === 'overnight' && overnightHire <= 0 && published3Day <= 0) {
+        style = 'day';
+      }
+
+      if (style === 'overnight' && maxBerths > 0 && totalGuests > maxBerths) {
+        window.dispatchEvent(new CustomEvent('show-toast', {
+          detail: {
+            message: `Party size (${totalGuests}) exceeds ${name}'s ${maxBerths}-berth overnight limit.`,
+            linkUrl: `/fleet/${slug}/`,
+            linkText: 'Adjust Party →'
+          }
+        }));
+        return;
+      }
+
+      const maxDayCap = Math.max(12, maxBerths || 0);
+      if (style === 'day' && totalGuests > maxDayCap) {
+        window.dispatchEvent(new CustomEvent('show-toast', {
+          detail: {
+            message: `Party size (${totalGuests}) exceeds ${name}'s ${maxDayCap}-guest day limit.`,
+            linkUrl: `/fleet/${slug}/`,
+            linkText: 'Adjust Party →'
+          }
+        }));
+        return;
+      }
+
+      if (style === 'overnight') {
+        if (published3Day > 0 && days === 3) {
+          estimatedTotal = published3Day;
+        } else if (overnightHire > 0) {
+          estimatedTotal = days * overnightHire;
+        } else {
+          status = 'quote';
+          statusReason = 'Overnight rate is not configured for instant checkout.';
+        }
+      } else {
+        if (dayHire > 0) {
+          estimatedTotal = days * dayHire;
+        } else {
+          status = 'quote';
+          statusReason = 'Day charter rate is not configured for instant checkout.';
+        }
+      }
+
+      const trip = {
+        id: 'trip_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+        vesselSlug: slug,
+        vesselName: name,
+        category: category,
+        destination: dest,
+        startDate: startStr,
+        endDate: endStr,
+        durationDays: days,
+        adults: adults,
+        children: children,
+        totalGuests: totalGuests,
+        charterStyle: style,
+        estimatedTotal: estimatedTotal,
+        status: status,
+        statusReason: statusReason || undefined,
+        savedAt: new Date().toISOString()
+      };
+
+      cart.push(trip);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+      window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: cart.length } }));
+
+      // Mark button
+      btn.classList.add('in-cart');
+      const textEl = btn.querySelector('.add-btn-text');
+      if (textEl) textEl.textContent = '✓ In Cart (View →)';
+
+      // Show toast
+      window.dispatchEvent(new CustomEvent('show-toast', {
+        detail: {
+          message: `${name} added to your trip cart (${days} days)`,
+          linkUrl: '/cart/',
+          linkText: 'View Trip Cart →'
+        }
+      }));
+    });
+  });
+
+  // On load, mark any already-in-cart vessels
+  markInCart();
+
+  // Listen for cart changes from other components
+  window.addEventListener('cart-updated', () => markInCart());
+</script>

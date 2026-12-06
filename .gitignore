@@ -1,0 +1,40 @@
+# Environment & Secrets (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+!backend/.env.example
+
+# Keys, Certificates & Credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.csr
+*credentials*.json
+*service-account*.json
+
+# Database Dumps & Backups
+*.dump
+*.sql.gz
+*.bak
+*.tar.gz
+
+# Persistent Runtime Uploads & Data
+uploads/
+postgres-data/
+
+# Dependencies & Build Outputs
+node_modules/
+dist/
+.astro/
+build/
+coverage/
+
+# Logs & OS Metadata
+*.log
+npm-debug.log*
+.DS_Store
+Thumbsumbs.db
+.vscode/
+.idea/
