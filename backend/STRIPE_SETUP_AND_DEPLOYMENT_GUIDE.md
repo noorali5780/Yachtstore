@@ -66,17 +66,21 @@ To guarantee Stripe never dispatches a duplicate receipt email:
 
 ---
 
-## 5. Populate Application Environment Variables
+## 5. Connect Your Stripe API Key (2 Easy Options)
 
-Append the Stripe configuration to `/opt/applications/yatchbeast/.env` (keeping file permissions `0600` owned by `root:root`):
+### Option A — Environment Variable (`.env`)
+Paste your single Stripe Secret API Key into `/opt/applications/yatchbeast/.env` (`0600`):
 
 ```dotenv
-STRIPE_PUBLISHABLE_KEY=pk_test_...
-STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_API_KEY=sk_live_...
+# Optional: Add STRIPE_PUBLISHABLE_KEY=pk_live_... to also enable inline Stripe Elements on /booking/
+# Optional: Add STRIPE_WEBHOOK_SECRET=whsec_... for async webhook events (/api/v1/webhooks/stripe)
 STRIPE_CURRENCY=usd
 CHECKOUT_HOLD_MINUTES=15
 ```
+
+### Option B — Admin Console UI (`/admin/` → Payments & Stripe)
+Sign in as `SUPER_ADMIN` at `https://yatchbeast.store/admin/`, open the **Payments & Stripe** tab, paste your `sk_live_...` (or `sk_test_...`) API key, and click **Verify & Connect Stripe API Key**. Keys saved via the Admin Console are encrypted at rest with AES-256-GCM and activate immediately without restarting containers.
 
 Template reference files (containing zero secrets):
 - `/opt/applications/yatchbeast/.env.example`

@@ -337,7 +337,7 @@ import '../../styles/auth.css';
                         : b.totalCents > 0
                           ? `$${(b.totalCents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Est.`
                           : 'Quote';
-                    const payBadge = b.paymentStatus || 'AWAITING_PROVIDER';
+                    const payBadge = b.paymentStatus || 'PENDING';
                     const confHref = b.payment?.checkoutReference
                       ? `/booking/confirmation/?checkout=${encodeURIComponent(b.payment.checkoutReference)}`
                       : `/booking/confirmation/?ref=${encodeURIComponent(b.referenceCode)}`;

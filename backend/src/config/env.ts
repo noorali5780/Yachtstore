@@ -58,7 +58,8 @@ const envSchema = z.object({
     .url()
     .default('https://yatchbeast.store/api/v1/auth/google/callback'),
 
-  // Stripe Payment Integration (Test/Live keys configured strictly on backend)
+  // Stripe Payment Integration (STRIPE_API_KEY or STRIPE_SECRET_KEY activates direct Stripe checkout)
+  STRIPE_API_KEY: z.string().optional().default(''),
   STRIPE_PUBLISHABLE_KEY: z.string().optional().default(''),
   STRIPE_SECRET_KEY: z.string().optional().default(''),
   STRIPE_WEBHOOK_SECRET: z.string().optional().default(''),
@@ -84,5 +85,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     const details = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Invalid environment configuration: ${details}`);
   }
-  return parsed.data;
+  const data = parsed.data;
+  if (!data.STRIPE_SECRET_KEY.trim() && data.STRIPE_API_KEY.trim()) {
+    data.STRIPE_SECRET_KEY = data.STRIPE_API_KEY.trim();
+  }
+  return data;
 }

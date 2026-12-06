@@ -740,6 +740,7 @@ function createIsolatedTransactionalPrisma() {
       },
 
       stripeWebhookEvent: {
+        count: async () => getState().stripeWebhookEvents.length,
         findUnique: async ({ where }: any) =>
           cloneState(
             getState().stripeWebhookEvents.find((e) =>
@@ -840,7 +841,7 @@ function createIsolatedTransactionalPrisma() {
             currency: 'USD',
             billingDetails: null,
             termsAcceptedAt: null,
-            paymentStatus: 'AWAITING_PROVIDER',
+            paymentStatus: 'PENDING',
             paymentProviderRef: null,
             paidAt: null,
             cancelledAt: null,
@@ -970,6 +971,25 @@ function createIsolatedTransactionalPrisma() {
               ...cloneState(l),
               adminUser: s.adminUsers.find((a) => a.id === l.adminUserId) ?? null
             }));
+        }
+      },
+
+      appSetting: {
+        findUnique: async ({ where }: any) => {
+          const settings: any[] = ((getState() as any).appSettings ??= []);
+          const found = settings.find((r) => r.key === where.key);
+          return found ? cloneState(found) : null;
+        },
+        upsert: async ({ where, update, create }: any) => {
+          const settings: any[] = ((getState() as any).appSettings ??= []);
+          const found = settings.find((r) => r.key === where.key);
+          if (found) {
+            Object.assign(found, update, { updatedAt: new Date() });
+            return cloneState(found);
+          }
+          const row = { ...create, updatedAt: new Date() };
+          settings.push(row);
+          return cloneState(row);
         }
       }
     };
@@ -3053,5 +3073,199 @@ describe('YachtBeast Booking Page & Stripe Payment Integration — Isolated Veri
       expect(vRes.statusCode).toBe(200);
       expect(vRes.json().data.confirmed).toBe(true);
     }
+  });
+
+  it('11. Supports 1-Key Direct Stripe Hosted Checkout (STRIPE_API_KEY only), eliminates AWAITING_PROVIDER, and encrypts Admin runtime Stripe settings', async () => {
+    const { OfficialStripeGateway } = await import('../src/modules/payments/stripe.service.js');
+    const { loadEnv } = await import('../src/config/env.js');
+
+    // 1. Verify STRIPE_API_KEY alone activates OfficialStripeGateway in HOSTED_CHECKOUT mode with zero publishable key
+    const singleKeyEnv = loadEnv({
+      NODE_ENV: 'test',
+      DATABASE_URL: 'postgresql://isolated:isolated@127.0.0.1:5432/db_yatchbeast_test',
+      SESSION_SECRET: 'isolated_test_session_secret_at_least_32_characters_long_2026',
+      STRIPE_API_KEY: 'sk_test_singlekeyonly1234'
+    });
+    expect(singleKeyEnv.STRIPE_SECRET_KEY).toBe('sk_test_singlekeyonly1234');
+    const officialGw = new OfficialStripeGateway(singleKeyEnv);
+    expect(officialGw.isConfigured()).toBe(true);
+    expect(officialGw.hasPublishableKey()).toBe(false);
+    expect(officialGw.getCheckoutMode()).toBe('HOSTED_CHECKOUT');
+
+    // 2. Verify saved bookings default to PENDING (never AWAITING_PROVIDER)
+    const start = futureDateStr(150);
+    const end = futureDateStr(153);
+    const saveRes = await app.inject({
+      method: 'POST',
+      url: '/api/v1/bookings',
+      cookies: { [CLIENT_COOKIE_NAME]: clientACookie },
+      headers: { 'x-csrf-token': clientACsrf },
+      payload: {
+        yacht: 'azimut-s7',
+        destination: 'Miami, FL',
+        startDate: start,
+        endDate: end,
+        adults: 4,
+        children: 0,
+        charterStyle: 'DAY',
+        fullName: 'Alexander Charter',
+        email: 'sophia.guest@example.com',
+        phone: '+1 305 555 0101'
+      }
+    });
+    expect(saveRes.statusCode).toBe(201);
+    const savedId = saveRes.json().data.id;
+    const savedRow = harness.getRawState().bookings.find((b) => b.id === savedId)!;
+    expect(savedRow.paymentStatus).toBe('PENDING');
+    expect(savedRow.paymentStatus).not.toBe('AWAITING_PROVIDER');
+
+    // 3. Verify Hosted Checkout flow end-to-end with a single-key gateway (no publishableKey)
+    const hostedSessions = new Map<string, any>();
+    const hostedGateway: StripeGateway = {
+      isConfigured: () => true,
+      isWebhookConfigured: () => false,
+      getPublishableKey: () => '',
+      hasPublishableKey: () => false,
+      getCheckoutMode: () => 'HOSTED_CHECKOUT',
+      createPaymentIntent: async (p) => stripeGateway.createPaymentIntent(p),
+      createCheckoutSession: async (p) => {
+        const csId = `cs_test_${crypto.randomBytes(8).toString('hex')}`;
+        const session = {
+          id: csId,
+          url: `https://checkout.stripe.com/c/pay/${csId}`,
+          status: 'open' as const,
+          paymentStatus: 'unpaid' as const,
+          amountTotal: p.amountCents,
+          currency: p.currency,
+          paymentIntentId: null as string | null,
+          paymentIntent: null as any,
+          metadata: { ...p.metadata }
+        };
+        hostedSessions.set(csId, session);
+        return session;
+      },
+      retrieveCheckoutSession: async (csId) => hostedSessions.get(csId),
+      retrievePaymentIntent: async (id) => {
+        if (id.startsWith('cs_')) {
+          const cs = hostedSessions.get(id);
+          if (cs?.paymentIntent) return cs.paymentIntent;
+        }
+        return stripeGateway.retrievePaymentIntent(id);
+      },
+      cancelPaymentIntent: async (id) => stripeGateway.cancelPaymentIntent(id),
+      createRefund: async (p) => stripeGateway.createRefund(p),
+      constructWebhookEvent: (b, s) => stripeGateway.constructWebhookEvent(b, s)
+    };
+
+    const hostedApp = await buildApp({
+      env: singleKeyEnv,
+      prisma: harness.prisma,
+      stripeGateway: hostedGateway,
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ id: 're_hosted_1' }), { status: 200 }) as any
+    });
+
+    const cfgRes = await hostedApp.inject({
+      method: 'GET',
+      url: '/api/v1/checkout/config',
+      cookies: { [CLIENT_COOKIE_NAME]: clientACookie }
+    });
+    expect(cfgRes.statusCode).toBe(200);
+    expect(cfgRes.json().data.stripeConfigured).toBe(true);
+    expect(cfgRes.json().data.checkoutMode).toBe('HOSTED_CHECKOUT');
+    expect(cfgRes.json().data.publishableKey).toBe('');
+
+    const sessRes = await hostedApp.inject({
+      method: 'POST',
+      url: '/api/v1/checkout/session',
+      cookies: { [CLIENT_COOKIE_NAME]: clientACookie },
+      headers: { 'x-csrf-token': clientACsrf },
+      payload: {
+        bookingId: savedId,
+        firstName: 'Alexander',
+        lastName: 'Charter',
+        email: 'sophia.guest@example.com',
+        phone: '+1 305 555 0101',
+        billingDetails: {
+          firstName: 'Alexander',
+          lastName: 'Charter',
+          country: 'US',
+          postalCode: '33312'
+        },
+        termsAccepted: true
+      }
+    });
+    expect(sessRes.statusCode).toBe(201);
+    const sessData = sessRes.json().data;
+    expect(sessData.checkoutMode).toBe('HOSTED_CHECKOUT');
+    expect(sessData.checkoutUrl).toMatch(/^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_/);
+
+    // Simulate customer completing payment on Stripe Hosted Checkout
+    const csId = sessData.checkoutUrl.split('/').pop()!;
+    const settledPiId = `pi_test_${crypto.randomBytes(8).toString('hex')}`;
+    const settledPi: NormalizedStripePaymentIntent = {
+      id: settledPiId,
+      status: 'succeeded',
+      amount: sessData.amountCents,
+      amountReceived: sessData.amountCents,
+      currency: 'usd',
+      clientSecret: null,
+      latestChargeId: 'ch_hosted_1',
+      paymentMethodBrand: 'visa',
+      paymentMethodLast4: '4242',
+      lastErrorCode: null,
+      lastErrorMessage: null,
+      metadata: hostedSessions.get(csId).metadata
+    };
+    stripeGateway.intents.set(settledPiId, settledPi);
+    hostedSessions.get(csId).status = 'complete';
+    hostedSessions.get(csId).paymentStatus = 'paid';
+    hostedSessions.get(csId).paymentIntentId = settledPiId;
+    hostedSessions.get(csId).paymentIntent = settledPi;
+
+    // Customer lands on /booking/confirmation/?checkout=CHK-...&session_id=cs_test_...
+    const confRes = await hostedApp.inject({
+      method: 'GET',
+      url: `/api/v1/checkout/confirmation/${sessData.checkoutReference}?session_id=${csId}`,
+      cookies: { [CLIENT_COOKIE_NAME]: clientACookie }
+    });
+    expect(confRes.statusCode).toBe(200);
+    expect(confRes.json().data.payment.status).toBe('SUCCEEDED');
+    expect(confRes.json().data.payment.stripePaymentIntentId).toBe(settledPiId);
+    expect(confRes.json().data.bookings[0].status).toBe('CONFIRMED');
+    expect(confRes.json().data.bookings[0].paymentStatus).toBe('SUCCEEDED');
+    await hostedApp.close();
+
+    // 4. Verify Admin Runtime Stripe Settings encryption at rest & hot-reload
+    const runtimeApp = await buildApp({
+      env: loadEnv({
+        NODE_ENV: 'test',
+        DATABASE_URL: 'postgresql://isolated:isolated@127.0.0.1:5432/db_yatchbeast_test',
+        SESSION_SECRET: 'isolated_test_session_secret_at_least_32_characters_long_2026'
+      }),
+      prisma: harness.prisma,
+      fetchImpl: async () => new Response('{}', { status: 200 }) as any
+    });
+
+    const putSettings = await runtimeApp.inject({
+      method: 'PUT',
+      url: '/api/v1/admin/payments/settings',
+      cookies: { [ADMIN_COOKIE_NAME]: superAdminCookie },
+      headers: { 'x-csrf-token': superAdminCsrf },
+      payload: {
+        stripeSecretKey: 'sk_test_runtimeKeyAbcd9876'
+      }
+    });
+    expect(putSettings.statusCode).toBe(200);
+    expect(putSettings.json().data.configured).toBe(true);
+    expect(putSettings.json().data.checkoutMode).toBe('HOSTED_CHECKOUT');
+    expect(putSettings.json().data.secretKeyMasked).toBe('sk_test_••••••••9876');
+
+    const storedSetting = (harness.getRawState() as any).appSettings.find(
+      (r: any) => r.key === 'stripe_runtime_config'
+    );
+    expect(storedSetting.value.secretKeyEnc).toMatch(/^v1:/);
+    expect(JSON.stringify(storedSetting.value)).not.toContain('sk_test_runtimeKeyAbcd9876');
+    await runtimeApp.close();
   });
 });

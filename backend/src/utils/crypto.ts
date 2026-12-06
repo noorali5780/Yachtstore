@@ -79,3 +79,57 @@ export function generateCheckoutReference(): string {
   const tag = crypto.randomBytes(2).toString('hex').toUpperCase();
   return `CHK-FL-${suffix}-${tag}`;
 }
+
+function deriveEncryptionKey(masterSecret: string): Buffer {
+  return Buffer.from(
+    crypto.hkdfSync(
+      'sha256',
+      Buffer.from(masterSecret, 'utf8'),
+      Buffer.from('yatchbeast-stripe-runtime-v1', 'utf8'),
+      Buffer.from('aes-256-gcm', 'utf8'),
+      32
+    )
+  );
+}
+
+/**
+ * Encrypts a sensitive runtime configuration secret at rest with AES-256-GCM.
+ */
+export function encryptSecretValue(masterSecret: string, plaintext: string): string {
+  const key = deriveEncryptionKey(masterSecret);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `v1:${iv.toString('base64url')}:${tag.toString('base64url')}:${encrypted.toString('base64url')}`;
+}
+
+/**
+ * Decrypts an AES-256-GCM encrypted secret value, returning null if invalid or tampered.
+ */
+export function decryptSecretValue(masterSecret: string, payload: string): string | null {
+  try {
+    const parts = payload.split(':');
+    if (parts.length !== 4 || parts[0] !== 'v1') return null;
+    const key = deriveEncryptionKey(masterSecret);
+    const iv = Buffer.from(parts[1], 'base64url');
+    const tag = Buffer.from(parts[2], 'base64url');
+    const ciphertext = Buffer.from(parts[3], 'base64url');
+    if (iv.length !== 12 || tag.length !== 16) return null;
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+    return decrypted.toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
+export function maskStripeKey(rawKey: string | undefined | null): string {
+  const trimmed = (rawKey ?? '').trim();
+  if (!trimmed) return '';
+  const prefixMatch = trimmed.match(/^(sk_live_|sk_test_|rk_live_|rk_test_|pk_live_|pk_test_|whsec_)/);
+  const prefix = prefixMatch ? prefixMatch[1] : trimmed.slice(0, 4);
+  const tail = trimmed.length > prefix.length + 4 ? trimmed.slice(-4) : '••••';
+  return `${prefix}••••••••${tail}`;
+}

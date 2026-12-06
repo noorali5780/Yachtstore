@@ -154,8 +154,12 @@ export async function registerAuthRoutes(
   env: AppEnv,
   notifications: NotificationsService,
   oidc: OidcService,
-  cardCheckoutConfigured = false
+  cardCheckoutConfigured: boolean | (() => boolean) = false
 ): Promise<void> {
+  const isCardCheckoutReady = () =>
+    typeof cardCheckoutConfigured === 'function'
+      ? cardCheckoutConfigured()
+      : Boolean(cardCheckoutConfigured);
   const cookieOpts = (expiresAt: Date) => ({
     path: '/',
     httpOnly: true,
@@ -1509,7 +1513,7 @@ export async function registerAuthRoutes(
       return {
         data: bookings.map((b) => {
           const canPayNow =
-            cardCheckoutConfigured &&
+            isCardCheckoutReady() &&
             b.amountPaidCents === 0 &&
             b.totalCents >= 50 &&
             !settledPaymentStatuses.has(b.paymentStatus) &&

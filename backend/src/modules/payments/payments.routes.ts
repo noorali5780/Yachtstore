@@ -9,6 +9,7 @@ import {
   ServiceUnavailableError
 } from '../../utils/errors.js';
 import { formatCalendarDate } from '../../utils/dates.js';
+import { writeAuditLog } from '../../plugins/auth.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import {
   createOrReuseCheckoutSession,
@@ -17,7 +18,7 @@ import {
   previewCheckout,
   synchronizePaymentIntentState
 } from './checkout.service.js';
-import type { StripeGateway } from './stripe.service.js';
+import { OfficialStripeGateway, type StripeGateway } from './stripe.service.js';
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -131,6 +132,7 @@ const checkoutSessionSchema = z
     occasion: z.string().trim().max(120).optional(),
     specialRequests: z.string().trim().max(3000).optional(),
     reviewedTotalCents: z.number().int().nonnegative().optional(),
+    preferHostedCheckout: z.boolean().optional(),
     termsAccepted: z.literal(true, {
       message: 'You must accept the Charter Terms & Cancellation Policy before payment.'
     }),
@@ -162,6 +164,14 @@ const adminRefundSchema = z
   })
   .strict();
 
+const adminStripeSettingsSchema = z
+  .object({
+    stripeSecretKey: z.string().trim().max(240).optional(),
+    stripePublishableKey: z.string().trim().max(240).optional(),
+    stripeWebhookSecret: z.string().trim().max(240).optional()
+  })
+  .strict();
+
 export async function registerPaymentRoutes(
   fastify: FastifyInstance,
   env: AppEnv,
@@ -173,10 +183,20 @@ export async function registerPaymentRoutes(
     '/api/v1/checkout/config',
     { preHandler: [fastify.requireClient] },
     async () => {
+      const configured = stripeGateway.isConfigured();
+      const pubKey = configured ? stripeGateway.getPublishableKey() : '';
+      const checkoutMode = !configured
+        ? 'UNCONFIGURED'
+        : stripeGateway.getCheckoutMode
+          ? stripeGateway.getCheckoutMode()
+          : pubKey
+            ? 'PAYMENT_ELEMENT'
+            : 'HOSTED_CHECKOUT';
       return {
         data: {
-          stripeConfigured: stripeGateway.isConfigured(),
-          publishableKey: stripeGateway.isConfigured() ? stripeGateway.getPublishableKey() : '',
+          stripeConfigured: configured,
+          checkoutMode,
+          publishableKey: pubKey,
           currency: 'USD',
           holdMinutes: env.CHECKOUT_HOLD_MINUTES
         }
@@ -422,6 +442,11 @@ export async function registerPaymentRoutes(
       const { reference } = z
         .object({ reference: z.string().trim().min(3).max(120) })
         .parse(request.params);
+      const queryObj = (request.query ?? {}) as Record<string, unknown>;
+      const sessionIdParam =
+        typeof queryObj.session_id === 'string' && queryObj.session_id.startsWith('cs_')
+          ? queryObj.session_id.trim()
+          : null;
 
       let paymentId: string | null = null;
       let singleBookingId: string | null = null;
@@ -436,7 +461,7 @@ export async function registerPaymentRoutes(
           throw new ForbiddenError('You are not authorized to view this booking confirmation.');
         }
         paymentId = p.id;
-      } else if (reference.startsWith('pi_')) {
+      } else if (reference.startsWith('pi_') || reference.startsWith('cs_')) {
         const p = await fastify.prisma.payment.findUnique({
           where: { stripePaymentIntentId: reference },
           select: { id: true, customerId: true }
@@ -475,9 +500,11 @@ export async function registerPaymentRoutes(
             currentPayment.status === 'PROCESSING')
         ) {
           try {
-            const liveIntent = await stripeGateway.retrievePaymentIntent(
-              currentPayment.stripePaymentIntentId
-            );
+            const lookupTarget =
+              currentPayment.stripePaymentIntentId.startsWith('cs_') && sessionIdParam
+                ? sessionIdParam
+                : currentPayment.stripePaymentIntentId;
+            const liveIntent = await stripeGateway.retrievePaymentIntent(lookupTarget);
             await synchronizePaymentIntentState(
               fastify.prisma,
               stripeGateway,
@@ -706,6 +733,86 @@ export async function registerPaymentRoutes(
       );
 
       return { data: result };
+    }
+  );
+
+  // 7B. Administrator Stripe Gateway Status & Runtime Key Configuration
+  fastify.get(
+    '/api/v1/admin/payments/settings',
+    { preHandler: [fastify.requireAdmin] },
+    async () => {
+      const status = stripeGateway.getConfigurationStatus
+        ? stripeGateway.getConfigurationStatus()
+        : {
+            configured: stripeGateway.isConfigured(),
+            mode: stripeGateway.isConfigured() ? ('TEST' as const) : ('UNCONFIGURED' as const),
+            checkoutMode: stripeGateway.isConfigured()
+              ? stripeGateway.getPublishableKey()
+                ? ('PAYMENT_ELEMENT' as const)
+                : ('HOSTED_CHECKOUT' as const)
+              : ('UNCONFIGURED' as const),
+            hasPublishableKey: Boolean(stripeGateway.getPublishableKey()),
+            webhookConfigured: stripeGateway.isWebhookConfigured(),
+            source: stripeGateway.isConfigured() ? ('ENV' as const) : ('NONE' as const),
+            secretKeyMasked: stripeGateway.isConfigured() ? 'sk_••••••••' : '',
+            publishableKey: stripeGateway.getPublishableKey(),
+            webhookSecretMasked: stripeGateway.isWebhookConfigured() ? 'whsec_••••••••' : ''
+          };
+
+      const webhookEventsCount = await fastify.prisma.stripeWebhookEvent.count();
+
+      return {
+        data: {
+          ...status,
+          webhookEndpointUrl: `${env.APP_ORIGIN.replace(/\/$/, '')}/api/v1/webhooks/stripe`,
+          holdMinutes: env.CHECKOUT_HOLD_MINUTES,
+          currency: 'USD',
+          webhookEventsProcessed: webhookEventsCount
+        }
+      };
+    }
+  );
+
+  fastify.put(
+    '/api/v1/admin/payments/settings',
+    { preHandler: [fastify.requirePermission('users:manage')] },
+    async (request) => {
+      const parsed = adminStripeSettingsSchema.safeParse(request.body);
+      if (!parsed.success) {
+        const firstMsg = parsed.error.issues[0]?.message || 'Invalid Stripe settings payload.';
+        throw new BadRequestError(firstMsg, parsed.error.issues);
+      }
+
+      if (!(stripeGateway instanceof OfficialStripeGateway)) {
+        throw new BadRequestError('Runtime Stripe configuration requires OfficialStripeGateway.');
+      }
+
+      const updatedStatus = await stripeGateway.saveRuntimeSettings(
+        fastify.prisma,
+        request.adminUser!.id,
+        parsed.data
+      );
+
+      await writeAuditLog(fastify.prisma, request, {
+        action: 'STRIPE_SETTINGS_UPDATED',
+        entityType: 'AppSetting',
+        entityId: 'stripe_runtime_config',
+        metadata: {
+          configured: updatedStatus.configured,
+          mode: updatedStatus.mode,
+          checkoutMode: updatedStatus.checkoutMode,
+          webhookConfigured: updatedStatus.webhookConfigured
+        }
+      });
+
+      return {
+        data: {
+          ...updatedStatus,
+          webhookEndpointUrl: `${env.APP_ORIGIN.replace(/\/$/, '')}/api/v1/webhooks/stripe`,
+          holdMinutes: env.CHECKOUT_HOLD_MINUTES,
+          currency: 'USD'
+        }
+      };
     }
   );
 

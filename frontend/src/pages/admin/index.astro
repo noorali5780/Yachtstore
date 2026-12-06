@@ -32,6 +32,7 @@ import Layout from '../../layouts/Layout.astro';
     <div class="admin-tabs" role="tablist">
       <button type="button" class="admin-tab active" data-tab="overview">Overview</button>
       <button type="button" class="admin-tab" data-tab="bookings">Bookings &amp; Reservations</button>
+      <button type="button" class="admin-tab" data-tab="payments">Payments &amp; Stripe</button>
       <button type="button" class="admin-tab" data-tab="yachts">Fleet &amp; Uploads</button>
       <button type="button" class="admin-tab" data-tab="availability">Availability &amp; Maintenance</button>
       <button type="button" class="admin-tab" data-tab="pricing">Pricing &amp; Extras</button>
@@ -85,11 +86,40 @@ import Layout from '../../layouts/Layout.astro';
           <option value="FAILED">FAILED</option>
           <option value="REFUNDED">REFUNDED</option>
           <option value="PARTIALLY_REFUNDED">PARTIALLY_REFUNDED</option>
-          <option value="AWAITING_PROVIDER">AWAITING_PROVIDER</option>
+          <option value="CANCELLED">CANCELLED</option>
         </select>
         <button type="button" id="bk-filter-btn" class="btn btn-primary btn-sm">Filter</button>
       </div>
       <div id="bookings-list" class="stack-cards"></div>
+    </div>
+
+    <!-- TAB 2B: PAYMENTS & STRIPE GATEWAY -->
+    <div class="admin-panel" id="tab-payments" style="display: none;">
+      <div class="kpi-grid" id="stripe-status-grid"></div>
+
+      <form id="stripe-settings-form" class="admin-card-form">
+        <h3 style="margin-bottom: 0.4rem;">Direct Stripe Payment Connection (SUPER_ADMIN)</h3>
+        <p style="font-size: 0.86rem; color: var(--color-text-muted); margin-bottom: 1rem;">
+          Paste your Stripe Secret API Key (<code>sk_live_...</code> or <code>sk_test_...</code>) below or set <code>STRIPE_API_KEY</code> in <code>.env</code>. Direct Stripe Checkout works immediately with just your single API Secret Key. Adding an optional Publishable Key (<code>pk_...</code>) also activates inline Stripe Elements on <code>/booking/</code>. Keys saved here are encrypted at rest with AES-256-GCM.
+        </p>
+        <div class="form-grid-3">
+          <label>Stripe Secret API Key (sk_live_... or sk_test_...) *
+            <input type="password" id="st-secret-key" class="admin-input" autocomplete="off" placeholder="sk_live_... or sk_test_..." />
+          </label>
+          <label>Publishable Key (Optional — pk_live_... or pk_test_...)
+            <input type="text" id="st-pub-key" class="admin-input" autocomplete="off" placeholder="Leave blank for Direct Stripe Hosted Checkout" />
+          </label>
+          <label>Webhook Secret (Optional — whsec_...)
+            <input type="password" id="st-webhook-secret" class="admin-input" autocomplete="off" placeholder="whsec_... (for async webhooks)" />
+          </label>
+        </div>
+        <div style="margin-top: 0.85rem; font-size: 0.82rem; color: var(--color-text-muted);">
+          <strong>Webhook Endpoint URL:</strong> <code id="st-webhook-url">https://yatchbeast.store/api/v1/webhooks/stripe</code>
+        </div>
+        <div style="display: flex; gap: 0.75rem; margin-top: 1rem; align-items: center;">
+          <button type="submit" id="st-save-btn" class="btn btn-gold btn-sm">Verify &amp; Connect Stripe API Key</button>
+        </div>
+      </form>
     </div>
 
     <!-- TAB 3: FLEET & IMAGE UPLOADS -->
@@ -441,6 +471,7 @@ import Layout from '../../layouts/Layout.astro';
 
   let cachedYachts: any[] = [];
   let canIssueRefunds = false;
+  let isSuperAdmin = false;
 
   function flash(text: string, kind: 'ok' | 'err' = 'ok') {
     if (!msgBox) return;
@@ -526,7 +557,7 @@ import Layout from '../../layouts/Layout.astro';
             <td>${esc(b.yacht?.name)}</td>
             <td>${esc(String(b.startDate).slice(0, 10))} &rarr; ${esc(String(b.endDate).slice(0, 10))}</td>
             <td><strong>${esc(b.status)}</strong></td>
-            <td><span class="badge badge-gold">${esc(b.paymentStatus || 'AWAITING_PROVIDER')}</span></td>
+            <td><span class="badge badge-gold">${esc(b.paymentStatus || 'PENDING')}</span></td>
             <td>${totalTxt}${paidTxt}</td>
           </tr>
         `;
@@ -612,7 +643,7 @@ import Layout from '../../layouts/Layout.astro';
                 </div>
                 <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
                   <span class="badge badge-navy">Booking: ${esc(b.status)}</span>
-                  <span class="badge badge-gold">Payment: ${esc(b.paymentStatus || 'AWAITING_PROVIDER')}</span>
+                  <span class="badge badge-gold">Payment: ${esc(b.paymentStatus || 'PENDING')}</span>
                 </div>
               </div>
               ${reconAlertHtml}
@@ -1014,10 +1045,63 @@ import Layout from '../../layouts/Layout.astro';
     } catch {}
   }
 
+  async function loadPaymentSettings() {
+    try {
+      const s = await apiFetch<any>('/api/v1/admin/payments/settings');
+      const grid = document.getElementById('stripe-status-grid');
+      const whUrl = document.getElementById('st-webhook-url');
+      const pubInput = document.getElementById('st-pub-key') as HTMLInputElement | null;
+      const secretInput = document.getElementById('st-secret-key') as HTMLInputElement | null;
+      const whInput = document.getElementById('st-webhook-secret') as HTMLInputElement | null;
+      const formEl = document.getElementById('stripe-settings-form') as HTMLFormElement | null;
+
+      if (whUrl && s.webhookEndpointUrl) whUrl.textContent = s.webhookEndpointUrl;
+      if (pubInput && s.publishableKey && !pubInput.value) pubInput.value = s.publishableKey;
+      if (secretInput && s.secretKeyMasked) {
+        secretInput.placeholder = `${s.secretKeyMasked} (enter new key to rotate)`;
+      }
+      if (whInput && s.webhookSecretMasked) {
+        whInput.placeholder = `${s.webhookSecretMasked} (enter new secret to rotate)`;
+      }
+      if (formEl) {
+        formEl.style.display = isSuperAdmin ? 'block' : 'none';
+      }
+
+      if (grid) {
+        const statusLabel = s.configured ? `CONNECTED (${s.mode})` : 'API KEY NEEDED';
+        const flowLabel =
+          s.checkoutMode === 'PAYMENT_ELEMENT'
+            ? 'Inline Elements + Direct'
+            : s.checkoutMode === 'HOSTED_CHECKOUT'
+              ? 'Direct Hosted Checkout'
+              : 'Standby';
+        grid.innerHTML = `
+          <div class="kpi-card" style="${s.configured ? 'border-color:var(--color-gold);' : 'border-color:var(--color-error);'}">
+            <div class="kpi-label">Stripe Gateway</div>
+            <div class="kpi-value" style="font-size:1.25rem;">${esc(statusLabel)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Checkout Flow</div>
+            <div class="kpi-value" style="font-size:1.15rem;">${esc(flowLabel)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Active API Key</div>
+            <div class="kpi-value" style="font-size:1.05rem;">${esc(s.secretKeyMasked || 'Not set')}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Key Source / Webhooks</div>
+            <div class="kpi-value" style="font-size:1.05rem;">${esc(s.source)} / ${s.webhookConfigured ? 'Signed' : 'Direct Verify'}</div>
+          </div>
+        `;
+      }
+    } catch {}
+  }
+
   async function loadAllData() {
     await Promise.all([
       loadOverview(),
       loadBookings(),
+      loadPaymentSettings(),
       loadYachts(),
       loadAvailability(),
       loadPricing(),
@@ -1160,6 +1244,36 @@ import Layout from '../../layouts/Layout.astro';
     }
   });
 
+  document.getElementById('stripe-settings-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const secretIn = document.getElementById('st-secret-key') as HTMLInputElement;
+    const pubIn = document.getElementById('st-pub-key') as HTMLInputElement;
+    const whIn = document.getElementById('st-webhook-secret') as HTMLInputElement;
+    const saveBtn = document.getElementById('st-save-btn') as HTMLButtonElement | null;
+
+    const payload: Record<string, string> = {};
+    if (secretIn.value.trim()) payload.stripeSecretKey = secretIn.value.trim();
+    payload.stripePublishableKey = pubIn.value.trim();
+    if (whIn.value.trim()) payload.stripeWebhookSecret = whIn.value.trim();
+
+    if (saveBtn) saveBtn.disabled = true;
+    try {
+      await apiFetch('/api/v1/admin/payments/settings', {
+        method: 'PUT',
+        csrf: true,
+        body: JSON.stringify(payload)
+      });
+      secretIn.value = '';
+      whIn.value = '';
+      flash('Stripe API credentials verified, encrypted, and activated live.');
+      await Promise.all([loadPaymentSettings(), loadAuditLogs()]);
+    } catch (err: any) {
+      flash(err?.message || 'Could not update Stripe settings.', 'err');
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+    }
+  });
+
   document.getElementById('adm-user-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
@@ -1192,6 +1306,7 @@ import Layout from '../../layouts/Layout.astro';
       }
       setStoredCsrfToken(me.csrfToken);
       const perms: string[] = Array.isArray(me.admin.permissions) ? me.admin.permissions : [];
+      isSuperAdmin = me.admin.role === 'SUPER_ADMIN' || perms.includes('users:manage');
       canIssueRefunds = me.admin.role === 'SUPER_ADMIN' || perms.includes('payments:refund');
       if (idLine) {
         idLine.textContent = `Signed in as ${me.admin.fullName} (${me.admin.email}) • Role: ${me.admin.role}`;

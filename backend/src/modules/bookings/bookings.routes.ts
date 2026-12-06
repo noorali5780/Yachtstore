@@ -50,8 +50,6 @@ const BOOKING_STATUS_VALUES = [
 
 const PAYMENT_STATUS_VALUES = [
   'NOT_REQUIRED',
-  'AWAITING_PROVIDER',
-  'PENDING_INVOICE',
   'PENDING',
   'REQUIRES_ACTION',
   'PROCESSING',
@@ -320,7 +318,7 @@ export async function registerBookingRoutes(
             totalCents: quote.totalCents,
             currency: 'USD',
             pricingBreakdown: quote as unknown as Prisma.InputJsonValue,
-            paymentStatus: 'AWAITING_PROVIDER',
+            paymentStatus: 'PENDING',
             idempotencyKey: d.idempotencyKey ?? null,
             services:
               quote.services.length > 0

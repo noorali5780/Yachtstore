@@ -319,6 +319,8 @@ export async function fetchCheckoutPreview(payload: {
 export interface CreateCheckoutSessionResponse {
   checkoutId: string;
   checkoutReference: string;
+  checkoutMode?: 'PAYMENT_ELEMENT' | 'HOSTED_CHECKOUT';
+  checkoutUrl?: string | null;
   clientSecret: string | null;
   publishableKey: string;
   paymentStatus: string;
@@ -364,6 +366,7 @@ export async function createCheckoutSession(payload: {
   occasion?: string;
   specialRequests?: string;
   reviewedTotalCents?: number;
+  preferHostedCheckout?: boolean;
   termsAccepted: true;
   idempotencyKey?: string;
 }): Promise<CreateCheckoutSessionResponse> {
@@ -407,6 +410,10 @@ export async function cancelCheckoutSession(checkoutId: string): Promise<{
   });
 }
 
-export async function fetchCheckoutConfirmation(reference: string): Promise<any> {
-  return apiFetch(`/api/v1/checkout/confirmation/${encodeURIComponent(reference)}`);
+export async function fetchCheckoutConfirmation(
+  reference: string,
+  sessionId?: string | null
+): Promise<any> {
+  const qs = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : '';
+  return apiFetch(`/api/v1/checkout/confirmation/${encodeURIComponent(reference)}${qs}`);
 }

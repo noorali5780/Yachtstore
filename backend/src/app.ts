@@ -69,6 +69,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
                 'body.code',
                 'body.id_token',
                 'body.clientSecret',
+                'body.stripeSecretKey',
+                'body.stripeApiKey',
+                'body.stripeWebhookSecret',
                 'body.cardNumber',
                 'body.cvv',
                 'body.cvc'
@@ -278,8 +281,11 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   const oidc = options.oidc ?? new OidcService(env, { fetchImpl: options.fetchImpl });
   const stripeGateway = options.stripeGateway ?? new OfficialStripeGateway(env);
+  if (stripeGateway instanceof OfficialStripeGateway) {
+    await stripeGateway.hydrateFromDatabaseIfNeeded(app.prisma);
+  }
 
-  await registerAuthRoutes(app, env, notifications, oidc, stripeGateway.isConfigured());
+  await registerAuthRoutes(app, env, notifications, oidc, () => stripeGateway.isConfigured());
   await registerYachtRoutes(app);
   await registerPricingRoutes(app);
   await registerAvailabilityRoutes(app);

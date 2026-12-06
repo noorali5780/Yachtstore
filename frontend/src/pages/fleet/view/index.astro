@@ -96,7 +96,8 @@ import Layout from '../../../layouts/Layout.astro';
               <div id="dyn-quote-box" style="padding: 0.85rem; background: var(--color-base); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm); font-size: 0.9rem;">
                 Calculating quote...
               </div>
-              <button type="submit" class="btn btn-gold" style="width: 100%;">Add to Trip Cart</button>
+              <button type="button" id="dyn-direct-book-btn" class="btn btn-gold" style="width: 100%;">Book &amp; Pay Directly &rarr;</button>
+              <button type="submit" class="btn btn-outline" style="width: 100%;">Add to Trip Cart</button>
             </form>
           </aside>
         </div>
@@ -144,10 +145,9 @@ import Layout from '../../../layouts/Layout.astro';
       [sIn, eIn, aIn, cIn, stIn].forEach((el) => el?.addEventListener('change', updateQuote));
       updateQuote();
 
-      document.getElementById('dyn-plan-form')?.addEventListener('submit', (ev) => {
-        ev.preventDefault();
+      function saveDynamicItinerary(): boolean {
         const days = calculateCalendarDays(sIn.value, eIn.value);
-        if (days < Math.max(3, vessel.minCharterDays || 3)) return;
+        if (days < Math.max(3, vessel.minCharterDays || 3)) return false;
         const adults = Number(aIn.value) || 1;
         const children = Number(cIn.value) || 0;
         try {
@@ -166,13 +166,26 @@ import Layout from '../../../layouts/Layout.astro';
             estimatedTotal: latestTotalDollars,
             status: latestTotalDollars ? 'estimated' : 'quote'
           });
+          return true;
         } catch {
           if (qBox) {
             qBox.textContent = 'Your trip could not be saved. Allow browser storage and try again.';
           }
-          return;
+          return false;
         }
-        window.location.href = '/cart/';
+      }
+
+      document.getElementById('dyn-direct-book-btn')?.addEventListener('click', () => {
+        if (saveDynamicItinerary()) {
+          window.location.href = '/booking/';
+        }
+      });
+
+      document.getElementById('dyn-plan-form')?.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        if (saveDynamicItinerary()) {
+          window.location.href = '/cart/';
+        }
       });
     } catch {
       if (loadingEl) loadingEl.style.display = 'none';

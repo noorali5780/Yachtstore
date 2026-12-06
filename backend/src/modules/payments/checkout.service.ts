@@ -35,8 +35,10 @@ import {
   type PricingQuoteResult
 } from '../pricing/pricing.service.js';
 import {
+  normalizeCheckoutSession,
   normalizePaymentIntent,
   type NormalizedStripePaymentIntent,
+  type StripeCheckoutMode,
   type StripeGateway
 } from './stripe.service.js';
 
@@ -79,6 +81,7 @@ export interface CreateCheckoutSessionInput extends CheckoutPreviewInput {
   occasion?: string;
   specialRequests?: string;
   reviewedTotalCents?: number;
+  preferHostedCheckout?: boolean;
   termsAccepted: true;
   idempotencyKey?: string;
 }
@@ -299,7 +302,7 @@ export async function expireStaleCheckoutHolds(
           }
         },
         data: {
-          paymentStatus: 'AWAITING_PROVIDER',
+          paymentStatus: 'PENDING',
           paymentId: null,
           holdExpiresAt: null
         }
@@ -836,6 +839,10 @@ export async function createOrReuseCheckoutSession(
     ...(input.billingDetails.state ? { state: input.billingDetails.state.trim() } : {})
   };
 
+  const useHostedCheckout =
+    (Boolean(input.preferHostedCheckout) || !Boolean(stripeGateway.getPublishableKey())) &&
+    typeof stripeGateway.createCheckoutSession === 'function';
+
   // 1. Check for an active reusable checkout session with identical cartFingerprint (or idempotencyKey)
   const existingActive = await prisma.payment.findFirst({
     where: {
@@ -868,6 +875,90 @@ export async function createOrReuseCheckoutSession(
       );
     }
 
+    if (
+      useHostedCheckout &&
+      existingActive.stripePaymentIntentId.startsWith('cs_') &&
+      typeof stripeGateway.retrieveCheckoutSession === 'function'
+    ) {
+      const cs = await stripeGateway.retrieveCheckoutSession(existingActive.stripePaymentIntentId);
+      if (cs.paymentIntent && (cs.paymentIntent.status === 'succeeded' || cs.paymentIntent.status === 'processing')) {
+        await synchronizePaymentIntentState(
+          prisma,
+          stripeGateway,
+          notifications,
+          env,
+          existingActive.id,
+          cs.paymentIntent,
+          { now, logger: options.logger }
+        );
+        return {
+          checkoutId: existingActive.id,
+          checkoutReference: existingActive.checkoutReference,
+          checkoutMode: 'HOSTED_CHECKOUT' as StripeCheckoutMode,
+          checkoutUrl: null,
+          clientSecret: null,
+          publishableKey: stripeGateway.getPublishableKey(),
+          paymentStatus: cs.paymentIntent.status === 'succeeded' ? 'SUCCEEDED' : 'PROCESSING',
+          alreadyCompleted: cs.paymentIntent.status === 'succeeded',
+          holdExpiresAt: existingActive.expiresAt.toISOString(),
+          cartFingerprint: preview.cartFingerprint,
+          amountCents: existingActive.amountCents,
+          currency: 'USD' as const,
+          bookings: existingActive.bookings.map((b) => ({
+            id: b.id,
+            referenceCode: b.referenceCode,
+            cartItemId: b.cartItemId,
+            status: b.status,
+            yacht: b.yacht,
+            destination: b.destination,
+            startDate: formatCalendarDate(b.startDate),
+            endDate: formatCalendarDate(b.endDate),
+            durationDays: b.durationDays,
+            totalGuests: b.totalGuests,
+            totalCents: b.totalCents
+          })),
+          preview
+        };
+      }
+      if (
+        cs.status === 'open' &&
+        cs.url &&
+        cs.amountTotal === preview.totals.totalCents &&
+        existingActive.bookings.every((b) =>
+          ['PENDING', 'APPROVED', 'ENQUIRY', 'CONFIRMED'].includes(b.status)
+        )
+      ) {
+        return {
+          checkoutId: existingActive.id,
+          checkoutReference: existingActive.checkoutReference,
+          checkoutMode: 'HOSTED_CHECKOUT' as StripeCheckoutMode,
+          checkoutUrl: cs.url,
+          clientSecret: null,
+          publishableKey: stripeGateway.getPublishableKey(),
+          paymentStatus: existingActive.status,
+          alreadyCompleted: false,
+          holdExpiresAt: existingActive.expiresAt.toISOString(),
+          cartFingerprint: preview.cartFingerprint,
+          amountCents: existingActive.amountCents,
+          currency: 'USD' as const,
+          bookings: existingActive.bookings.map((b) => ({
+            id: b.id,
+            referenceCode: b.referenceCode,
+            cartItemId: b.cartItemId,
+            status: b.status,
+            yacht: b.yacht,
+            destination: b.destination,
+            startDate: formatCalendarDate(b.startDate),
+            endDate: formatCalendarDate(b.endDate),
+            durationDays: b.durationDays,
+            totalGuests: b.totalGuests,
+            totalCents: b.totalCents
+          })),
+          preview
+        };
+      }
+    }
+
     const pi = await stripeGateway.retrievePaymentIntent(existingActive.stripePaymentIntentId);
 
     if (pi.status === 'succeeded' || pi.status === 'processing') {
@@ -883,6 +974,8 @@ export async function createOrReuseCheckoutSession(
       return {
         checkoutId: existingActive.id,
         checkoutReference: existingActive.checkoutReference,
+        checkoutMode: 'PAYMENT_ELEMENT' as StripeCheckoutMode,
+        checkoutUrl: null,
         clientSecret: pi.clientSecret,
         publishableKey: stripeGateway.getPublishableKey(),
         paymentStatus: pi.status === 'succeeded' ? 'SUCCEEDED' : 'PROCESSING',
@@ -955,6 +1048,8 @@ export async function createOrReuseCheckoutSession(
       return {
         checkoutId: existingActive.id,
         checkoutReference: existingActive.checkoutReference,
+        checkoutMode: 'PAYMENT_ELEMENT' as StripeCheckoutMode,
+        checkoutUrl: null,
         clientSecret: pi.clientSecret,
         publishableKey: stripeGateway.getPublishableKey(),
         paymentStatus: existingActive.status,
@@ -1033,7 +1128,7 @@ export async function createOrReuseCheckoutSession(
           where: { id: { in: stalePreservedBookingIds }, amountPaidCents: 0 },
           data: {
             paymentId: null,
-            paymentStatus: 'AWAITING_PROVIDER',
+            paymentStatus: 'PENDING',
             holdExpiresAt: null
           }
         });
@@ -1051,11 +1146,17 @@ export async function createOrReuseCheckoutSession(
     }
   }
 
-  // 3. Create new Stripe PaymentIntent first, then commit Payment + Booking(s) atomically under yacht FOR UPDATE lock
+  // 3. Create new Stripe PaymentIntent (or Hosted Checkout Session when only secret key is configured),
+  //    then commit Payment + Booking(s) atomically under yacht FOR UPDATE lock
   const paymentId = crypto.randomUUID();
   const checkoutGroupId = crypto.randomUUID();
   const checkoutReference = generateCheckoutReference();
-  const holdExpiresAt = new Date(now.getTime() + env.CHECKOUT_HOLD_MINUTES * 60 * 1000);
+  const effectiveHoldMinutes = useHostedCheckout
+    ? Math.max(30, env.CHECKOUT_HOLD_MINUTES)
+    : env.CHECKOUT_HOLD_MINUTES;
+  const holdExpiresAt = new Date(now.getTime() + effectiveHoldMinutes * 60 * 1000);
+  const expiresAtUnix = Math.floor(holdExpiresAt.getTime() / 1000);
+  const appOrigin = env.APP_ORIGIN.replace(/\/$/, '');
   const idempotencyKey =
     input.idempotencyKey || `yb-chk-${customer.id}-${preview.cartFingerprint.slice(0, 24)}-${Date.now()}`;
 
@@ -1063,19 +1164,49 @@ export async function createOrReuseCheckoutSession(
   if (preview.existingBooking) {
     const targetItem = preview.items[0];
     const targetRefCode = preview.existingBooking.referenceCode;
-    const stripePi = await stripeGateway.createPaymentIntent({
-      amountCents: preview.totals.totalCents,
-      currency: env.STRIPE_CURRENCY,
-      description: `Beast YATCH Charter (${checkoutReference}): ${targetItem.yacht.name} [${targetRefCode}]`,
-      metadata: {
-        source: 'yatchbeast_booking_checkout',
-        paymentId,
+    const descriptionText = `Beast YATCH Charter (${checkoutReference}): ${targetItem.yacht.name} [${targetRefCode}]`;
+    const metaPayload = {
+      source: 'yatchbeast_booking_checkout',
+      paymentId,
+      checkoutReference,
+      customerId: customer.id,
+      bookingReferences: targetRefCode
+    };
+
+    let stripeRefId = '';
+    let clientSecret: string | null = null;
+    let checkoutUrl: string | null = null;
+    let checkoutMode: StripeCheckoutMode = 'PAYMENT_ELEMENT';
+
+    if (useHostedCheckout && stripeGateway.createCheckoutSession) {
+      const hosted = await stripeGateway.createCheckoutSession({
+        amountCents: preview.totals.totalCents,
+        currency: env.STRIPE_CURRENCY,
+        title: `${targetItem.yacht.name} — ${targetItem.durationDays}-Day Charter`,
+        description: descriptionText,
         checkoutReference,
-        customerId: customer.id,
-        bookingReferences: targetRefCode
-      },
-      idempotencyKey: `yb-pi-${paymentId}`
-    });
+        customerEmail: input.email.trim().toLowerCase(),
+        successUrl: `${appOrigin}/booking/confirmation/?checkout=${encodeURIComponent(checkoutReference)}&session_id={CHECKOUT_SESSION_ID}`,
+        cancelUrl: `${appOrigin}/booking/?booking=${encodeURIComponent(preview.existingBooking.id)}&cancelled=1`,
+        expiresAtUnix,
+        metadata: metaPayload,
+        idempotencyKey: `yb-cs-${paymentId}`
+      });
+      stripeRefId = hosted.paymentIntentId || hosted.id;
+      checkoutUrl = hosted.url;
+      checkoutMode = 'HOSTED_CHECKOUT';
+    } else {
+      const stripePi = await stripeGateway.createPaymentIntent({
+        amountCents: preview.totals.totalCents,
+        currency: env.STRIPE_CURRENCY,
+        description: descriptionText,
+        metadata: metaPayload,
+        idempotencyKey: `yb-pi-${paymentId}`
+      });
+      stripeRefId = stripePi.id;
+      clientSecret = stripePi.clientSecret;
+      checkoutMode = 'PAYMENT_ELEMENT';
+    }
 
     try {
       const attached = await prisma.$transaction(async (tx) => {
@@ -1162,7 +1293,7 @@ export async function createOrReuseCheckoutSession(
             id: paymentId,
             checkoutReference,
             customerId: customer.id,
-            stripePaymentIntentId: stripePi.id,
+            stripePaymentIntentId: stripeRefId,
             amountCents: preview.totals.totalCents,
             currency: 'USD',
             status: 'PENDING',
@@ -1226,7 +1357,9 @@ export async function createOrReuseCheckoutSession(
       return {
         checkoutId: attached.payment.id,
         checkoutReference: attached.payment.checkoutReference,
-        clientSecret: stripePi.clientSecret,
+        checkoutMode,
+        checkoutUrl,
+        clientSecret,
         publishableKey: stripeGateway.getPublishableKey(),
         paymentStatus: 'PENDING' as const,
         alreadyCompleted: false,
@@ -1253,7 +1386,7 @@ export async function createOrReuseCheckoutSession(
       };
     } catch (err) {
       await stripeGateway
-        .cancelPaymentIntent(stripePi.id, `yb-rollback-cancel-${paymentId}`)
+        .cancelPaymentIntent(stripeRefId, `yb-rollback-cancel-${paymentId}`)
         .catch(() => {});
       throw err;
     }
@@ -1265,19 +1398,53 @@ export async function createOrReuseCheckoutSession(
     item
   }));
 
-  const stripePi = await stripeGateway.createPaymentIntent({
-    amountCents: preview.totals.totalCents,
-    currency: env.STRIPE_CURRENCY,
-    description: `Beast YATCH Charter (${checkoutReference}): ${preGeneratedBookings.map((b) => `${b.item.yacht.name} [${b.referenceCode}]`).join(', ')}`,
-    metadata: {
-      source: 'yatchbeast_checkout',
-      paymentId,
+  const cartDescription = `Beast YATCH Charter (${checkoutReference}): ${preGeneratedBookings.map((b) => `${b.item.yacht.name} [${b.referenceCode}]`).join(', ')}`;
+  const cartMeta = {
+    source: 'yatchbeast_checkout',
+    paymentId,
+    checkoutReference,
+    customerId: customer.id,
+    bookingReferences: preGeneratedBookings.map((b) => b.referenceCode).join(',').slice(0, 480)
+  };
+
+  let cartStripeRefId = '';
+  let cartClientSecret: string | null = null;
+  let cartCheckoutUrl: string | null = null;
+  let cartCheckoutMode: StripeCheckoutMode = 'PAYMENT_ELEMENT';
+
+  if (useHostedCheckout && stripeGateway.createCheckoutSession) {
+    const titleSummary =
+      preGeneratedBookings.length === 1
+        ? `${preGeneratedBookings[0].item.yacht.name} — ${preGeneratedBookings[0].item.durationDays}-Day Charter`
+        : `Beast YATCH Multi-Vessel Charter (${preGeneratedBookings.length} Yachts)`;
+    const hosted = await stripeGateway.createCheckoutSession({
+      amountCents: preview.totals.totalCents,
+      currency: env.STRIPE_CURRENCY,
+      title: titleSummary,
+      description: cartDescription,
       checkoutReference,
-      customerId: customer.id,
-      bookingReferences: preGeneratedBookings.map((b) => b.referenceCode).join(',').slice(0, 480)
-    },
-    idempotencyKey: `yb-pi-${paymentId}`
-  });
+      customerEmail: input.email.trim().toLowerCase(),
+      successUrl: `${appOrigin}/booking/confirmation/?checkout=${encodeURIComponent(checkoutReference)}&session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${appOrigin}/booking/?cancelled=1`,
+      expiresAtUnix,
+      metadata: cartMeta,
+      idempotencyKey: `yb-cs-${paymentId}`
+    });
+    cartStripeRefId = hosted.paymentIntentId || hosted.id;
+    cartCheckoutUrl = hosted.url;
+    cartCheckoutMode = 'HOSTED_CHECKOUT';
+  } else {
+    const stripePi = await stripeGateway.createPaymentIntent({
+      amountCents: preview.totals.totalCents,
+      currency: env.STRIPE_CURRENCY,
+      description: cartDescription,
+      metadata: cartMeta,
+      idempotencyKey: `yb-pi-${paymentId}`
+    });
+    cartStripeRefId = stripePi.id;
+    cartClientSecret = stripePi.clientSecret;
+    cartCheckoutMode = 'PAYMENT_ELEMENT';
+  }
 
   try {
     const created = await prisma.$transaction(async (tx) => {
@@ -1351,7 +1518,7 @@ export async function createOrReuseCheckoutSession(
           id: paymentId,
           checkoutReference,
           customerId: customer.id,
-          stripePaymentIntentId: stripePi.id,
+          stripePaymentIntentId: cartStripeRefId,
           amountCents: preview.totals.totalCents,
           currency: 'USD',
           status: 'PENDING',
@@ -1402,7 +1569,7 @@ export async function createOrReuseCheckoutSession(
             billingDetails: sanitizedBilling,
             termsAcceptedAt: now,
             paymentStatus: 'PENDING',
-            paymentProviderRef: stripePi.id,
+            paymentProviderRef: cartStripeRefId,
             services:
               q.services.length > 0
                 ? {
@@ -1437,7 +1604,9 @@ export async function createOrReuseCheckoutSession(
     return {
       checkoutId: created.payment.id,
       checkoutReference: created.payment.checkoutReference,
-      clientSecret: stripePi.clientSecret,
+      checkoutMode: cartCheckoutMode,
+      checkoutUrl: cartCheckoutUrl,
+      clientSecret: cartClientSecret,
       publishableKey: stripeGateway.getPublishableKey(),
       paymentStatus: 'PENDING' as const,
       alreadyCompleted: false,
@@ -1461,9 +1630,9 @@ export async function createOrReuseCheckoutSession(
       preview
     };
   } catch (err) {
-    // Database transaction failed or conflicted -> immediately cancel uncharged Stripe PaymentIntent
+    // Database transaction failed or conflicted -> immediately cancel uncharged Stripe session/intent
     await stripeGateway
-      .cancelPaymentIntent(stripePi.id, `yb-rollback-cancel-${paymentId}`)
+      .cancelPaymentIntent(cartStripeRefId, `yb-rollback-cancel-${paymentId}`)
       .catch(() => {});
     throw err;
   }
@@ -1505,6 +1674,21 @@ export async function synchronizePaymentIntentState(
 
   if (!payment || payment.bookings.length === 0) {
     throw new NotFoundError('Payment record not found.');
+  }
+
+  // Promote Hosted Checkout Session ID (cs_...) to its underlying PaymentIntent ID (pi_...) when settled
+  if (payment.stripePaymentIntentId.startsWith('cs_') && intent.id.startsWith('pi_')) {
+    await prisma.$transaction([
+      prisma.payment.update({
+        where: { id: payment.id },
+        data: { stripePaymentIntentId: intent.id }
+      }),
+      prisma.booking.updateMany({
+        where: { paymentId: payment.id },
+        data: { paymentProviderRef: intent.id }
+      })
+    ]);
+    payment.stripePaymentIntentId = intent.id;
   }
 
   // 1. Strict identifier, currency, and amount verification
@@ -2009,7 +2193,7 @@ export async function synchronizePaymentIntentState(
             where: { id: bk.id },
             data: {
               paymentId: null,
-              paymentStatus: 'AWAITING_PROVIDER',
+              paymentStatus: 'PENDING',
               holdExpiresAt: null
             }
           });
@@ -2109,10 +2293,24 @@ export async function handleStripeWebhookEvent(
       const piObj = event.data.object as Stripe.PaymentIntent;
       const normalized = normalizePaymentIntent(piObj);
 
-      const payment = await prisma.payment.findUnique({
+      let payment = await prisma.payment.findUnique({
         where: { stripePaymentIntentId: normalized.id },
-        select: { id: true }
+        select: { id: true, stripePaymentIntentId: true }
       });
+
+      if (
+        !payment &&
+        normalized.metadata?.paymentId &&
+        UUID_RE_CHECK.test(normalized.metadata.paymentId)
+      ) {
+        const byMeta = await prisma.payment.findUnique({
+          where: { id: normalized.metadata.paymentId },
+          select: { id: true, stripePaymentIntentId: true }
+        });
+        if (byMeta && byMeta.stripePaymentIntentId.startsWith('cs_')) {
+          payment = byMeta;
+        }
+      }
 
       if (!payment) {
         await prisma.stripeWebhookEvent.update({
@@ -2146,6 +2344,102 @@ export async function handleStripeWebhookEvent(
         data: {
           paymentId: payment.id,
           stripeObjectId: normalized.id,
+          status: 'PROCESSED',
+          processedAt: now
+        }
+      });
+
+      return { received: true, status: 'PROCESSED' };
+    }
+
+    if (
+      event.type === 'checkout.session.completed' ||
+      event.type === 'checkout.session.async_payment_succeeded' ||
+      event.type === 'checkout.session.async_payment_failed' ||
+      event.type === 'checkout.session.expired'
+    ) {
+      const csObj = event.data.object as Stripe.Checkout.Session;
+      const normalizedCs = normalizeCheckoutSession(csObj);
+
+      let payment = await prisma.payment.findUnique({
+        where: { stripePaymentIntentId: normalizedCs.id },
+        select: { id: true, amountCents: true, stripePaymentIntentId: true }
+      });
+
+      if (!payment && normalizedCs.paymentIntentId) {
+        payment = await prisma.payment.findUnique({
+          where: { stripePaymentIntentId: normalizedCs.paymentIntentId },
+          select: { id: true, amountCents: true, stripePaymentIntentId: true }
+        });
+      }
+
+      if (
+        !payment &&
+        normalizedCs.metadata?.paymentId &&
+        UUID_RE_CHECK.test(normalizedCs.metadata.paymentId)
+      ) {
+        payment = await prisma.payment.findUnique({
+          where: { id: normalizedCs.metadata.paymentId },
+          select: { id: true, amountCents: true, stripePaymentIntentId: true }
+        });
+      }
+
+      if (!payment) {
+        await prisma.stripeWebhookEvent.update({
+          where: { id: eventRecord.id },
+          data: {
+            stripeObjectId: normalizedCs.id,
+            status: 'IGNORED',
+            processedAt: now
+          }
+        });
+        return { received: true, status: 'IGNORED' };
+      }
+
+      let resolvedIntent: NormalizedStripePaymentIntent;
+      if (event.type === 'checkout.session.expired') {
+        resolvedIntent = {
+          id: payment.stripePaymentIntentId,
+          status: 'canceled',
+          amount: payment.amountCents,
+          amountReceived: 0,
+          currency: normalizedCs.currency || 'usd',
+          clientSecret: null,
+          latestChargeId: null,
+          paymentMethodBrand: null,
+          paymentMethodLast4: null,
+          lastErrorCode: null,
+          lastErrorMessage: null,
+          metadata: normalizedCs.metadata
+        };
+      } else if (normalizedCs.paymentIntent) {
+        resolvedIntent = normalizedCs.paymentIntent;
+      } else {
+        resolvedIntent = await stripeGateway.retrievePaymentIntent(
+          normalizedCs.paymentIntentId || normalizedCs.id
+        );
+      }
+
+      const forcedFail =
+        event.type === 'checkout.session.async_payment_failed' && !resolvedIntent.lastErrorMessage
+          ? 'Async payment could not be completed.'
+          : undefined;
+
+      await synchronizePaymentIntentState(
+        prisma,
+        stripeGateway,
+        notifications,
+        env,
+        payment.id,
+        resolvedIntent,
+        { now, logger: options.logger, forceFailureMessage: forcedFail }
+      );
+
+      await prisma.stripeWebhookEvent.update({
+        where: { id: eventRecord.id },
+        data: {
+          paymentId: payment.id,
+          stripeObjectId: normalizedCs.id,
           status: 'PROCESSED',
           processedAt: now
         }

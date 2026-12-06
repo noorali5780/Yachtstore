@@ -42,8 +42,6 @@ enum PricingStatus {
 
 enum PaymentPlaceholderStatus {
   NOT_REQUIRED
-  AWAITING_PROVIDER
-  PENDING_INVOICE
   PENDING
   REQUIRES_ACTION
   PROCESSING
@@ -526,7 +524,7 @@ model Booking {
   pricingBreakdown        Json                     @map("pricing_breakdown")
   billingDetails          Json?                    @map("billing_details")
   termsAcceptedAt         DateTime?                @map("terms_accepted_at")
-  paymentStatus           PaymentPlaceholderStatus @default(AWAITING_PROVIDER) @map("payment_status")
+  paymentStatus           PaymentPlaceholderStatus @default(PENDING) @map("payment_status")
   paymentProviderRef      String?                  @map("payment_provider_ref")
   paidAt                  DateTime?                @map("paid_at")
   cancelledAt             DateTime?                @map("cancelled_at")

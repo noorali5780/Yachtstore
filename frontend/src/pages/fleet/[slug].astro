@@ -376,16 +376,22 @@ const defaultRateBasis = vessel.dayHireEst
             
             <!-- Success / Saved confirmation container -->
             <div id="planner-success" class="alert alert-success" style="display: none;">
-              <strong>Saved to your trip cart!</strong> Availability and pricing calculated.
+              <strong>Saved to your trip cart!</strong> Availability and pricing verified.
               <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                <a href="/cart/" class="btn btn-primary btn-sm">View in Trip Cart &rarr;</a>
+                <a href="/booking/" class="btn btn-gold btn-sm">Proceed to Stripe Checkout &rarr;</a>
+                <a href="/cart/" class="btn btn-primary btn-sm">View in Trip Cart</a>
                 <a href="/fleet/" class="btn btn-secondary btn-sm">Browse More Yachts</a>
               </div>
             </div>
 
-            <button type="submit" id="add-to-cart-btn" class="btn btn-gold btn-block">
-              Add to Trip Cart
-            </button>
+            <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+              <button type="button" id="direct-book-btn" class="btn btn-gold btn-block">
+                Book &amp; Pay Directly &rarr;
+              </button>
+              <button type="submit" id="add-to-cart-btn" class="btn btn-outline btn-block">
+                Add to Trip Cart
+              </button>
+            </div>
             <p class="planner-footer-notice">
               A saved trip is an itinerary plan. Minimum booking is 3 calendar days.
             </p>
@@ -1279,11 +1285,13 @@ const defaultRateBasis = vessel.dayHireEst
             if (latestServerAvailable) {
               availStatusText.textContent = '✓ Available for Instant Booking';
               availStatusText.style.color = '#22543D';
+              if (directBookBtn) directBookBtn.disabled = false;
             } else {
               const reason = availJson?.data?.conflicts?.[0]?.reason || 'Unavailable';
               availStatusText.textContent = `✗ Unavailable (${reason})`;
               availStatusText.style.color = 'var(--color-error)';
               if (addBtn) addBtn.disabled = true;
+              if (directBookBtn) directBookBtn.disabled = true;
             }
           }
         }
@@ -1318,80 +1326,96 @@ const defaultRateBasis = vessel.dayHireEst
   hydrateLiveVessel();
   syncBackendQuoteAndAvailability();
 
+  const directBookBtn = document.getElementById('direct-book-btn');
+
+  function persistCurrentItineraryToCart() {
+    const check = calculateAndValidate();
+    if (!check || !check.valid) return null;
+
+    if (!latestServerAvailable) {
+      if (errorBox) {
+        errorBox.textContent = 'Selected dates are currently reserved or under scheduled maintenance. Please choose alternative dates.';
+        errorBox.style.display = 'block';
+      }
+      return null;
+    }
+
+    const trip = {
+      id: 'trip_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+      vesselSlug: vesselData.slug,
+      vesselName: vesselData.name,
+      category: vesselData.category,
+      destination: destSelect?.value || 'Miami, FL',
+      startDate: startInput?.value || '',
+      endDate: endInput?.value || '',
+      departureTime: departureInput?.value || '09:00',
+      returnTime: returnInput?.value || '17:00',
+      durationDays: check.days,
+      adults: parseInt(adultsInput?.value, 10) || 0,
+      children: parseInt(childrenInput?.value, 10) || 0,
+      totalGuests: check.totalGuests,
+      charterStyle: check.style,
+      estimatedTotal: check.total,
+      status: (check.total !== null && !check.quoteReason.includes('requires operator confirmation')) ? 'estimated' : 'quote',
+      statusReason: check.quoteReason || undefined,
+      savedAt: new Date().toISOString()
+    };
+
+    try {
+      const raw = localStorage.getItem('beast_yatch_cart_v1');
+      const list = raw ? JSON.parse(raw) : [];
+      const duplicate = list.some(
+        (t) =>
+          t &&
+          t.vesselSlug === trip.vesselSlug &&
+          t.destination === trip.destination &&
+          t.startDate === trip.startDate &&
+          t.endDate === trip.endDate &&
+          (t.departureTime || '09:00') === trip.departureTime &&
+          (t.returnTime || '17:00') === trip.returnTime &&
+          t.adults === trip.adults &&
+          t.children === trip.children &&
+          t.charterStyle === trip.charterStyle &&
+          !t.serviceIds?.length
+      );
+      if (!duplicate) list.push(trip);
+      localStorage.setItem('beast_yatch_cart_v1', JSON.stringify(list));
+      window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: list.length } }));
+      checkAlreadyInCart();
+      return check;
+    } catch {
+      if (errorBox) {
+        errorBox.textContent = 'Your trip could not be saved. Please allow browser storage and try again.';
+        errorBox.style.display = 'block';
+      }
+      return null;
+    }
+  }
+
+  directBookBtn?.addEventListener('click', () => {
+    const saved = persistCurrentItineraryToCart();
+    if (saved) {
+      window.location.href = '/booking/';
+    }
+  });
+
   if (form) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const check = calculateAndValidate();
-      if (!check || !check.valid) return;
+      const check = persistCurrentItineraryToCart();
+      if (!check) return;
 
-      if (!latestServerAvailable) {
-        if (errorBox) {
-          errorBox.textContent = 'Selected dates are currently reserved or under scheduled maintenance. Please choose alternative dates.';
-          errorBox.style.display = 'block';
+      if (successBox) successBox.style.display = 'block';
+      if (errorBox) errorBox.style.display = 'none';
+      successBox?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      window.dispatchEvent(new CustomEvent('show-toast', {
+        detail: {
+          message: `${vesselData.name} added to your trip cart (${check.days} days, $${check.total ? check.total.toLocaleString() : 'Quote'})`,
+          linkUrl: '/booking/',
+          linkText: 'Checkout Direct →'
         }
-        return;
-      }
-
-      const trip = {
-        id: 'trip_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
-        vesselSlug: vesselData.slug,
-        vesselName: vesselData.name,
-        category: vesselData.category,
-        destination: destSelect?.value || 'Miami, FL',
-        startDate: startInput?.value || '',
-        endDate: endInput?.value || '',
-        departureTime: departureInput?.value || '09:00',
-        returnTime: returnInput?.value || '17:00',
-        durationDays: check.days,
-        adults: parseInt(adultsInput?.value, 10) || 0,
-        children: parseInt(childrenInput?.value, 10) || 0,
-        totalGuests: check.totalGuests,
-        charterStyle: check.style,
-        estimatedTotal: check.total,
-        status: (check.total !== null && !check.quoteReason.includes('requires operator confirmation')) ? 'estimated' : 'quote',
-        statusReason: check.quoteReason || undefined,
-        savedAt: new Date().toISOString()
-      };
-
-      try {
-        const raw = localStorage.getItem('beast_yatch_cart_v1');
-        const list = raw ? JSON.parse(raw) : [];
-        const duplicate = list.some(
-          (t) =>
-            t &&
-            t.vesselSlug === trip.vesselSlug &&
-            t.destination === trip.destination &&
-            t.startDate === trip.startDate &&
-            t.endDate === trip.endDate &&
-            (t.departureTime || '09:00') === trip.departureTime &&
-            (t.returnTime || '17:00') === trip.returnTime &&
-            t.adults === trip.adults &&
-            t.children === trip.children &&
-            t.charterStyle === trip.charterStyle &&
-            !t.serviceIds?.length
-        );
-        if (!duplicate) list.push(trip);
-        localStorage.setItem('beast_yatch_cart_v1', JSON.stringify(list));
-        window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: list.length } }));
-
-        if (successBox) successBox.style.display = 'block';
-        if (errorBox) errorBox.style.display = 'none';
-        successBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        checkAlreadyInCart();
-
-        window.dispatchEvent(new CustomEvent('show-toast', {
-          detail: {
-            message: `${vesselData.name} added to your trip cart (${check.days} days, $${check.total ? check.total.toLocaleString() : 'Quote'})`,
-            linkUrl: '/cart/',
-            linkText: 'View Trip Cart →'
-          }
-        }));
-      } catch {
-        if (errorBox) {
-          errorBox.textContent = 'Your trip could not be saved. Please allow browser storage and try again.';
-          errorBox.style.display = 'block';
-        }
-      }
+      }));
     });
   }
 

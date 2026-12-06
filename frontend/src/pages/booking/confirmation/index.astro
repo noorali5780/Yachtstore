@@ -461,8 +461,13 @@ import Layout from '../../../layouts/Layout.astro';
   import { removePurchasedTripsByIds } from '../../../scripts/cart';
 
   const params = new URLSearchParams(window.location.search);
+  const sessionIdParam = params.get('session_id') || null;
   const referenceParam =
-    params.get('checkout') || params.get('ref') || params.get('payment_intent') || '';
+    params.get('checkout') ||
+    params.get('ref') ||
+    params.get('payment_intent') ||
+    params.get('session_id') ||
+    '';
 
   const heroTitle = document.getElementById('confirm-hero-title');
   const heroSub = document.getElementById('confirm-hero-sub');
@@ -519,7 +524,7 @@ import Layout from '../../../layouts/Layout.astro';
 
     const bookings: any[] = data.bookings || [];
     const payment = data.payment;
-    const payStatus = payment?.status || bookings[0]?.paymentStatus || 'AWAITING_PROVIDER';
+    const payStatus = payment?.status || bookings[0]?.paymentStatus || 'PENDING';
     const allConfirmed =
       bookings.length > 0 && bookings.every((b) => b.status === 'CONFIRMED');
     const someConfirmed = bookings.some((b) => b.status === 'CONFIRMED');
@@ -612,11 +617,15 @@ import Layout from '../../../layouts/Layout.astro';
         `;
       } else if (!payment) {
         const st = bookings[0]?.status || 'ENQUIRY';
-        if (st === 'APPROVED' || (st === 'CONFIRMED' && bookings[0]?.amountPaidCents === 0)) {
-          heroTitle.textContent = st === 'APPROVED' ? 'Charter Approved' : 'Charter Reservation Confirmed';
-          heroSub.textContent = 'Open My Bookings to review your charter total and available payment options.';
+        const directPayHref =
+          bookings[0]?.id && (bookings[0]?.totalCents || 0) >= 50
+            ? `/booking/?booking=${encodeURIComponent(bookings[0].id)}`
+            : '/account/';
+        if (st === 'APPROVED' || (st === 'CONFIRMED' && bookings[0]?.amountPaidCents === 0) || (st === 'ENQUIRY' && (bookings[0]?.totalCents || 0) >= 50)) {
+          heroTitle.textContent = st === 'APPROVED' ? 'Charter Approved — Ready for Payment' : 'Charter Reservation Ready for Checkout';
+          heroSub.textContent = 'Proceed directly to secure Stripe payment to lock and finalize your South Florida yacht charter.';
           statusBanner.className = 'status-banner is-confirmed';
-          statusBanner.innerHTML = '<a href="/account/" class="btn btn-gold">My Bookings &amp; Payments</a>';
+          statusBanner.innerHTML = `<a href="${directPayHref}" class="btn btn-gold">Pay Now with Stripe &rarr;</a>`;
         } else if (st === 'CONFIRMED' || st === 'COMPLETED') {
           heroTitle.textContent = 'Charter Reservation Confirmed';
           heroSub.textContent = 'Your charter itinerary has been confirmed by our South Florida operations desk.';
@@ -819,7 +828,7 @@ import Layout from '../../../layouts/Layout.astro';
     }
 
     try {
-      const data = await fetchCheckoutConfirmation(referenceParam);
+      const data = await fetchCheckoutConfirmation(referenceParam, sessionIdParam);
       renderConfirmation(data);
     } catch (err: any) {
       if (loadingBox) loadingBox.style.display = 'none';

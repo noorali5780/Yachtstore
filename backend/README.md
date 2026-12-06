@@ -134,5 +134,5 @@ All mutating routes require `yb_admin_session` (`HttpOnly; Secure; SameSite=Lax`
 ## 7. Remaining Limitations
 
 1. **SMTP Credentials:** `EMAIL_ENABLED` defaults to `false` until external SMTP credentials (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) are added to `/opt/applications/yatchbeast/.env`. While disabled, notifications are safely recorded in the `notifications` table with status `SKIPPED`.
-2. **Payment Gateway Deferred:** Per business instructions (Sections 6.I & 6.J), live payment processing is intentionally not connected until the business selects and approves a payment provider. Bookings store `payment_status = AWAITING_PROVIDER`.
+2. **Direct Stripe Payment Connection:** Paste your Stripe Secret API Key into `STRIPE_API_KEY` (or `STRIPE_SECRET_KEY`) in `.env` — or save it directly inside `/admin/` → **Payments & Stripe** (AES-256-GCM encrypted at rest). Direct Stripe Hosted Checkout works immediately with a single secret key; adding `STRIPE_PUBLISHABLE_KEY` also enables inline Stripe Elements on `/booking/`.
 3. **Manufacturer Photo Rights:** As documented in `Photo_Sources.csv`, the 150 reference catalog images carry `Reference only. Commercial reuse permission unverified.` Operators can replace individual yacht photos via the `/admin/` upload tool as licensed hull photography is supplied.

@@ -2182,8 +2182,17 @@ import vesselsData from '../../data/vessels.json';
         return;
       }
 
+      if (session.checkoutUrl && (!session.clientSecret || !session.publishableKey || session.checkoutMode === 'HOSTED_CHECKOUT')) {
+        if (lockContinueBtn) {
+          lockContinueBtn.disabled = true;
+          lockContinueBtn.textContent = 'Redirecting to Stripe Secure Checkout...';
+        }
+        window.location.assign(session.checkoutUrl);
+        return;
+      }
+
       if (!session.clientSecret || !session.publishableKey) {
-        throw new Error('Payment session could not be initialized. Please contact concierge support.');
+        throw new Error('Stripe payment session could not be initialized. Please verify Stripe API key configuration.');
       }
 
       activeCheckout = session;
@@ -2192,6 +2201,32 @@ import vesselsData from '../../data/vessels.json';
 
       stripeInstance = await loadStripe(session.publishableKey);
       if (!stripeInstance) {
+        // Automatic fallback to Direct Stripe Hosted Checkout if js.stripe.com is blocked on client network
+        const hostedFallback = await createCheckoutSession({
+          reviewedTotalCents: latestPreview.totals.totalCents,
+          preferHostedCheckout: true,
+          firstName,
+          lastName,
+          email,
+          phone,
+          billingDetails: {
+            firstName,
+            lastName,
+            country,
+            postalCode,
+            ...(line1 ? { line1 } : {}),
+            ...(city ? { city } : {}),
+            ...(state ? { state } : {})
+          },
+          ...checkoutSelection(trips),
+          occasion: bookingId === null ? occasion : latestPreview.existingBooking?.occasion ?? undefined,
+          specialRequests: bookingId === null ? specialRequests || undefined : latestPreview.existingBooking?.specialRequests ?? undefined,
+          termsAccepted: true
+        });
+        if (hostedFallback.checkoutUrl) {
+          window.location.assign(hostedFallback.checkoutUrl);
+          return;
+        }
         throw new Error(
           'Unable to load Stripe secure payment fields. Please check your internet connection and try again.'
         );
@@ -2402,6 +2437,13 @@ import vesselsData from '../../data/vessels.json';
   });
 
   async function initBookingCheckout() {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('cancelled') === '1') {
+      showGlobalAlert(
+        'Your Stripe checkout window was closed before charging your card. Your charter itinerary is preserved below—continue whenever ready.'
+      );
+    }
+
     const trips = getSelectedCartTrips();
     if (bookingId === null && trips.length === 0) {
       if (emptyState) emptyState.style.display = 'block';

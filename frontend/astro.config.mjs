@@ -7,5 +7,5 @@ export default defineConfig({
     format: 'directory',
     concurrency: 1
   },
-  outDir: '/srv/app-data/yatchbeast/frontend-preview/dist'
+  outDir: process.env.ASTRO_OUT_DIR || './dist'
 });
